@@ -448,4 +448,172 @@ render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </script>
-<script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script></body></html>
+<script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script>
+                                                                                                                                                                              <script>
+window.__boot.then(function(){
+  setTimeout(function(){
+    const VDEF = {
+      suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },
+      gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },
+      pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },
+      masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }
+    };
+
+    const _bahan = window.bahan;
+    window.bahan = function(p, vars) {
+      let base = _bahan(p);
+      if (vars && p.vrec) {
+        Object.entries(vars).forEach(([gk, opt]) => {
+          const list = (p.vrec[gk] && p.vrec[gk][opt]) || [];
+          list.forEach(r => { if (ing(r.i)) base += ing(r.i).cost * r.q; });
+        });
+      }
+      return base;
+    };
+    window.hpp = function(p, vars) { return window.bahan(p, vars) + (+p.oh || 0); };
+
+    const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');
+    const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';
+
+    const _add = window.add;
+    window.add = function(id) {
+      const p = prod(id);
+      if (!p || !p.vgrp || !p.vgrp.length) return _add(id);
+      const sel = {};
+      p.vgrp.forEach(gk => { if (VDEF[gk]) sel[gk] = VDEF[gk].opts[0]; });
+      window._vsel = { pid: id, sel };
+      renderVarModal();
+    };
+
+    window.renderVarModal = function() {
+      const { pid, sel } = window._vsel;
+      const p = prod(pid);
+      let h = `<h2 style="margin-top:0">${E(p.n)}</h2><div class="mut">Pilih varian menu sebelum masuk pesanan:</div>`;
+      p.vgrp.forEach(gk => {
+        const g = VDEF[gk]; if (!g) return;
+        h += `<label>${g.label}</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">` +
+          g.opts.map(o => `<button class="btn ${sel[gk] == o ? '' : 'g'} s" onclick="window._vsel.sel['${gk}']='${o}';renderVarModal()">${o}</button>`).join('') +
+          `</div>`;
+      });
+      h += `<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah ke pesanan</button></div>`;
+      mod(h);
+    };
+
+    window.confirmVarAdd = function() {
+      const { pid, sel } = window._vsel;
+      const key = vKey(pid, sel);
+      const c = S.cart;
+      let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);
+      if (item) item.q++;
+      else c.items.push({ pid, q: 1, vars: { ...sel }, key });
+      save(); cm(); render();
+    };
+
+    const _chg = window.chg;
+    window.chg = function(idOrKey, d) {
+      const c = S.cart;
+      let i = c.items.find(x => x.key == idOrKey || x.pid == idOrKey);
+      if (!i) return;
+      i.q += d;
+      if (i.q <= 0) c.items = c.items.filter(x => x !== i);
+      c.disc = Math.min(c.disc || 0, sub(c.items));
+      save(); render();
+    };
+
+    const _vKasir = window.vKasir;
+    window.vKasir = function() {
+      let html = _vKasir();
+      S.cart.items.forEach(i => {
+        if (i.vars && Object.keys(i.vars).length) {
+          const p = prod(i.pid);
+          const lbl = vText(i.vars);
+          html = html.replace(
+            `<div class="ln"><div>${E(p.n)}<div class="mut">`,
+            `<div class="ln"><div>${E(p.n)}<span class="ok">${E(lbl)}</span><div class="mut">`
+          );
+          html = html.replace(`onclick="chg('${i.pid}',-1)"`, `onclick="chg('${i.key}',-1)"`);
+          html = html.replace(`onclick="chg('${i.pid}',1)"`, `onclick="chg('${i.key}',1)"`);
+        }
+      });
+      return html;
+    };
+
+    const _edR = window.edR;
+    window.edR = function() {
+      _edR();
+      ed.vgrp = ed.vgrp || [];
+      ed.vrec = ed.vrec || {};
+      const box = document.getElementById('mb');
+      const target = box.querySelector('.ln');
+      if (!target) return;
+
+      let vHtml = `<h2 style="font-size:15px;margin-top:14px">Opsi Varian Menu (Centang yang aktif)</h2><div class="row" style="flex-wrap:wrap;margin-bottom:8px">`;
+      Object.entries(VDEF).forEach(([gk, g]) => {
+        const chk = ed.vgrp.includes(gk) ? 'checked' : '';
+        vHtml += `<label style="display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ${chk} onchange="togVGrp('${gk}',this.checked)"> ${g.label}</label>`;
+      });
+      vHtml += `</div>`;
+
+      ed.vgrp.forEach(gk => {
+        const g = VDEF[gk]; if (!g) return;
+        ed.vrec[gk] = ed.vrec[gk] || {};
+        vHtml += `<div class="card" style="padding:8px;margin-bottom:8px"><b>Resep Tambahan/Pengurangan: ${g.label}</b><div class="mut">Isi angka minus (misal -10) untuk mengurangi takaran resep dasar.</div>`;
+        g.opts.forEach(opt => {
+          ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];
+          vHtml += `<div style="margin-top:6px"><u>${opt}</u></div>`;
+          ed.vrec[gk][opt].forEach((r, idx) => {
+            vHtml += `<div class="row" style="margin:4px 0"><select onchange="ed.vrec['${gk}']['${opt}'][${idx}].i=this.value">` +
+              S.ing.map(ig => `<option value="${ig.id}" ${ig.id == r.i ? 'selected' : ''}>${E(ig.n)} (${ig.u})</option>`).join('') +
+              `</select><input type="number" value="${r.q}" style="max-width:75px" onchange="ed.vrec['${gk}']['${opt}'][${idx}].q=+this.value||0"><button class="btn d s f0" onclick="edSync();ed.vrec['${gk}']['${opt}'].splice(${idx},1);edR()">×</button></div>`;
+          });
+          vHtml += `<button class="btn g s" onclick="edSync();ed.vrec['${gk}']['${opt}'].push({i:S.ing[0]?.id,q:1});edR()">+ Bahan ${opt}</button>`;
+        });
+        vHtml += `</div>`;
+      });
+
+      const div = document.createElement('div');
+      div.innerHTML = vHtml;
+      target.parentNode.insertBefore(div, target);
+    };
+
+    window.togVGrp = function(gk, on) {
+      edSync();
+      ed.vgrp = ed.vgrp || [];
+      if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
+      if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
+      edR();
+    };
+
+    window.finish = function() {
+      if (pm.m == 'Tunai' && (+pm.cash || 0) < pm.tot) return toast('Uang diterima kurang');
+      const its = pm.items.map(i => {
+        const p = prod(i.pid);
+        return { pid: p.id, n: p.n + vText(i.vars), q: i.q, price: net(p, memOn()), k: p.k || 'Minuman', hpp: window.hpp(p, i.vars), bahan: window.bahan(p, i.vars), vars: i.vars || null };
+      });
+      const s = { id: uid(), t: Date.now(), items: its, disc: pm.disc, total: pm.tot, m: pm.m, no: (S.seq = (S.seq || 0) + 1), no2: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + DEV + String(S.seq).padStart(3, '0'), type: ty(), note: (S.cart.note || '').trim(), cid: S.cart.cust || null, cn: (custOf(S.cart.cust) || {}).n || '', dl: pm.dl, paid: pm.m == 'Tunai' ? (+pm.cash || 0) : pm.tot, cogs: its.reduce((a, i) => a + i.hpp * i.q, 0) };
+      const mvm = {};
+      pm.items.forEach(i => {
+        const p = prod(i.pid);
+        p.rec.forEach(r => { const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; } });
+        if (i.vars && p.vrec) {
+          Object.entries(i.vars).forEach(([gk, opt]) => {
+            ((p.vrec[gk] && p.vrec[gk][opt]) || []).forEach(r => {
+              const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; }
+            });
+          });
+        }
+      });
+      s.mv = Object.entries(mvm).map(([i, q]) => ({ i, q }));
+      S.sales.push(s);
+      const done = pm.done; done(); save(); render(); rcM(s.id, true);
+    };
+
+    window.grp = function(items) {
+      const g = {};
+      items.forEach(i => { const p = prod(i.pid), a = p.st || 'Bar'; if (a == 'Retail') return; (g[a] = g[a] || []).push({ n: p.n + vText(i.vars), q: i.q }); });
+      return g;
+    };
+  }, 300);
+});
+</script>
+ </body></html>
