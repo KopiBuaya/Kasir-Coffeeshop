@@ -735,7 +735,42 @@ var autoWake = [
 "};"
 ].join("\n");
 
-el.textContent = c + "\n" + logoAndBt + "\n" + autoWake;
+var quickBtBtn = [
+"async function quickConnectBt() {",
+"  const targetSlot = (S.pr && S.pr.Struk) ? 'Struk' : 'Bar';",
+"  if (typeof btAutoReconnect === 'function') await btAutoReconnect();",
+"  if (bt[targetSlot] && bt[targetSlot].dev && bt[targetSlot].dev.gatt.connected) {",
+"    render(); return toast('Printer ' + targetSlot + ' sudah siap');",
+"  }",
+"  try {",
+"    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SV });",
+"    const ch = await btFind(dev);",
+"    bt[targetSlot] = { dev, ch };",
+"    S.pr = S.pr || {}; S.pr[targetSlot] = dev.name || 'Printer';",
+"    save(); render(); toast('Printer ' + targetSlot + ' terhubung');",
+"  } catch (e) { if (e && e.name != 'NotFoundError') toast('Gagal: ' + (e.message || e)); }",
+"}",
+"const _origRender = render;",
+"render = function() {",
+"  _origRender();",
+"  if (tab === 'kasir') {",
+"    const hd = document.getElementById('hd');",
+"    if (hd && !document.getElementById('qbt_btn')) {",
+"      const ok = ['Struk','Bar','Dapur'].some(s => bt[s] && bt[s].dev && bt[s].dev.gatt.connected);",
+"      const btn = document.createElement('button');",
+"      btn.id = 'qbt_btn';",
+"      btn.className = 'tab';",
+"      btn.style.cssText = ok ? 'color:var(--ok);font-weight:800' : 'color:var(--bad)';",
+"      btn.innerHTML = ok ? '🖨️ Siap' : '🖨️ Putus';",
+"      btn.onclick = quickConnectBt;",
+"      hd.insertBefore(btn, hd.lastElementChild);",
+"    }",
+"  }",
+"};",
+"setInterval(() => { if (tab === 'kasir' && document.getElementById('qbt_btn')) render(); }, 3000);"
+].join("\n");
+
+el.textContent = c + "\n" + logoAndBt + "\n" + quickBtBtn;
 })();
 </script>
 
