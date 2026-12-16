@@ -629,12 +629,10 @@ c = c.replace(
 "y+=2;doc.setFont('courier','normal');doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}",
 "y+=2;doc.setFont('courier','normal');const soc=[sh.ig?'IG: '+sh.ig:'',sh.tt?'TikTok: '+sh.tt:''].filter(Boolean).join(' | ');if(soc){T(soc,40,'center');y+=4}doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}"
 );
-c = c.replace(
-/function rcBt\(id\)\{[\s\S]*?\n\}/,
-[
-"function rcBt(id){",
+var newRcBt = [
+"rcBt = function(id){",
 "  const s=S.sales.find(x=>x.id==id),sh=S.shop,tn=s.m=='Tunai',pd=s.paid??s.total;",
-"  const hd='\\x1b@\\x1ba\\x01\\x1bE\\x01'+sh.n+'\\n\\x1bE\\x00'+sh.a+",
+"  const hd='\\x1b@\\x1ba\\x01\\x1bE\\x01'+(sh.n||'')+'\\n\\x1bE\\x00'+(sh.a||'')+",
 "    (sh.p?'\\nTelp: '+sh.p:'')+'\\n\\x1ba\\x00'+SEP+",
 "    two('No. '+pad(s),dts(s))+(s.type||'Dine in')+(s.note?' / '+s.note:'')+'\\n'+",
 "    (s.cn?'Pelanggan: '+s.cn+'\\n':'')+SEP;",
@@ -643,12 +641,12 @@ c = c.replace(
 "    '\\x1bE\\x01'+two('TOTAL',R(s.total))+'\\x1bE\\x00'+",
 "    two(s.m,R(tn?pd:s.total))+(tn?two('Kembalian',R(pd-s.total)):'');",
 "  const ft='\\x1ba\\x01\\n'+(sh.ig?'IG: '+sh.ig+'\\n':'')+",
-"    (sh.tt?'TikTok: '+sh.tt+'\\n':'')+sh.f+'\\n\\n\\n\\n';",
+"    (sh.tt?'TikTok: '+sh.tt+'\\n':'')+(sh.f||'')+'\\n\\n\\n\\n';",
 "  btSend('Struk',toBytes(hd+bd+ft));",
-"}"
-].join("\n")
-);
-  
+"};"
+].join("\n");
+c = c + "\n" + newRcBt;
+
 var bt = [
 "async function btAutoReconnect(){",
 "if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.pr)return;",
