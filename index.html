@@ -476,52 +476,57 @@ render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </script>
-      <script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script>
-<script>
+
+ <script>
 (function(){
   var el = document.getElementById("app");
   if (!el) return;
   var code = el.textContent;
 
-  var helper = `
-const VDEF = {
-  suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },
-  gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },
-  pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },
-  masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }
-};
-const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');
-const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';
-function togVGrp(gk, on) {
-  edSync();
-  ed.vgrp = ed.vgrp || [];
-  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
-  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
-  edR();
-}
-function renderVarModal() {
-  const { pid, sel } = window._vsel;
-  const p = prod(pid);
-  let h = '<h2 style="margin-top:0">' + E(p.n) + '</h2><div class="mut">Pilih varian menu:</div>';
-  p.vgrp.forEach(gk => {
-    const g = VDEF[gk]; if (!g) return;
-    h += '<label>' + g.label + '</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">' +
-      g.opts.map(o => '<button class="btn ' + (sel[gk] == o ? '' : 'g') + ' s" onclick="window._vsel.sel[\\'' + gk + '\\']=\\'' + o + '\\';renderVarModal()">' + o + '</button>').join('') +
-      '</div>';
-  });
-  h += '<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah ke pesanan</button></div>';
-  mod(h);
-}
-function confirmVarAdd() {
-  const { pid, sel } = window._vsel;
-  const key = vKey(pid, sel);
-  const c = S.cart;
-  let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);
-  if (item) item.q++;
-  else c.items.push({ pid, q: 1, vars: { ...sel }, key });
-  save(); cm(); render();
-}
-`;
+  var helper = [
+    "const VDEF = {",
+    "  suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },",
+    "  gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },",
+    "  pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },",
+    "  masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }",
+    "};",
+    "const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');",
+    "const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';",
+    "function togVGrp(gk, on) {",
+    "  edSync();",
+    "  ed.vgrp = ed.vgrp || [];",
+    "  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);",
+    "  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);",
+    "  edR();",
+    "}",
+    "function setVSel(gk, opt) { window._vsel.sel[gk] = opt; renderVarModal(); }",
+    "function renderVarModal() {",
+    "  const { pid, sel } = window._vsel;",
+    "  const p = prod(pid);",
+    "  let h = '<h2 style=\"margin-top:0\">' + E(p.n) + '</h2><div class=\"mut\">Pilih varian menu:</div>';",
+    "  p.vgrp.forEach(gk => {",
+    "    const g = VDEF[gk]; if (!g) return;",
+    "    h += '<label>' + g.label + '</label><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:6px\">' +",
+    "      g.opts.map(o => '<button class=\"btn ' + (sel[gk] == o ? '' : 'g') + ' s\" onclick=\"setVSel(\\'' + gk + '\\',\\'' + o + '\\')\">' + o + '</button>').join('') +",
+    "      '</div>';",
+    "  });",
+    "  h += '<div class=\"row\" style=\"margin-top:14px\"><button class=\"btn g\" onclick=\"cm()\">Batal</button><button class=\"btn\" onclick=\"confirmVarAdd()\">Tambah ke pesanan</button></div>';",
+    "  mod(h);",
+    "}",
+    "function confirmVarAdd() {",
+    "  const { pid, sel } = window._vsel;",
+    "  const key = vKey(pid, sel);",
+    "  const c = S.cart;",
+    "  let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);",
+    "  if (item) item.q++;",
+    "  else c.items.push({ pid, q: 1, vars: Object.assign({}, sel), key });",
+    "  save(); cm(); render();",
+    "}",
+    "function addVRec(gk, opt) { edSync(); ed.vrec[gk][opt].push({ i: S.ing[0] ? S.ing[0].id : '', q: 1 }); edR(); }",
+    "function delVRec(gk, opt, idx) { edSync(); ed.vrec[gk][opt].splice(idx, 1); edR(); }",
+    "function chgVRecI(gk, opt, idx, val) { ed.vrec[gk][opt][idx].i = val; }",
+    "function chgVRecQ(gk, opt, idx, val) { ed.vrec[gk][opt][idx].q = +val || 0; }"
+  ].join("\n") + "\n";
 
   code = helper + code;
 
@@ -565,14 +570,39 @@ function confirmVarAdd() {
     "function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n+vText(i.vars),q:i.q})});return g}"
   );
 
+  var varUI = [
+    "(function(){",
+    "  ed.vgrp = ed.vgrp || []; ed.vrec = ed.vrec || {};",
+    "  let vh = '<h2 style=\"font-size:15px;margin-top:14px\">Opsi Varian Menu (Centang yang aktif)</h2><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:8px\">';",
+    "  Object.entries(VDEF).forEach(([gk, g]) => {",
+    "    vh += '<label style=\"display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)\"><input type=\"checkbox\" style=\"width:auto\" ' + (ed.vgrp.includes(gk) ? 'checked' : '') + ' onchange=\"togVGrp(\\'' + gk + '\\',this.checked)\"> ' + g.label + '</label>';",
+    "  });",
+    "  vh += '</div>';",
+    "  ed.vgrp.forEach(gk => {",
+    "    const g = VDEF[gk]; if (!g) return;",
+    "    ed.vrec[gk] = ed.vrec[gk] || {};",
+    "    vh += '<div class=\"card\" style=\"padding:8px;margin-bottom:8px\"><b>Resep Varian: ' + g.label + '</b><div class=\"mut\">Isi angka minus (misal -10) untuk mengurangi takaran bahan dasar.</div>';",
+    "    g.opts.forEach(opt => {",
+    "      ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];",
+    "      vh += '<div style=\"margin-top:6px\"><u>' + opt + '</u></div>';",
+    "      ed.vrec[gk][opt].forEach((r, idx) => {",
+    "        vh += '<div class=\"row\" style=\"margin:4px 0\"><select onchange=\"chgVRecI(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ',this.value)\">' + S.ing.map(ig => '<option value=\"' + ig.id + '\" ' + (ig.id == r.i ? 'selected' : '') + '>' + E(ig.n) + ' (' + ig.u + ')</option>').join('') + '</select><input type=\"number\" value=\"' + r.q + '\" style=\"max-width:75px\" onchange=\"chgVRecQ(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ',this.value)\"><button class=\"btn d s f0\" onclick=\"delVRec(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ')\">×</button></div>';",
+    "      });",
+    "      vh += '<button class=\"btn g s\" onclick=\"addVRec(\\'' + gk + '\\',\\'' + opt + '\\')\">+ Bahan ' + opt + '</button>';",
+    "    });",
+    "    vh += '</div>';",
+    "  });",
+    "  return vh;",
+    "})()"
+  ].join("");
+
   code = code.replace(
     "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>",
-    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>` + (function(){ed.vgrp=ed.vgrp||[];ed.vrec=ed.vrec||{};let vh='<h2 style=\"font-size:15px;margin-top:14px\">Opsi Varian Menu (Centang yang aktif)</h2><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:8px\">';Object.entries(VDEF).forEach(([gk,g])=>{vh+='<label style=\"display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)\"><input type=\"checkbox\" style=\"width:auto\" '+(ed.vgrp.includes(gk)?'checked':'')+' onchange=\"togVGrp(\\''+gk+'\\',this.checked)\"> '+g.label+'</label>'});vh+='</div>';ed.vgrp.forEach(gk=>{const g=VDEF[gk];if(!g)return;ed.vrec[gk]=ed.vrec[gk]||{};vh+='<div class=\"card\" style=\"padding:8px;margin-bottom:8px\"><b>Resep Varian: '+g.label+'</b><div class=\"mut\">Isi angka minus (misal -10) untuk mengurangi takaran bahan dasar.</div>';g.opts.forEach(opt=>{ed.vrec[gk][opt]=ed.vrec[gk][opt]||[];vh+='<div style=\"margin-top:6px\"><u>'+opt+'</u></div>';ed.vrec[gk][opt].forEach((r,idx)=>{vh+='<div class=\"row\" style=\"margin:4px 0\"><select onchange=\"ed.vrec[\\''+gk+'\\'][\\''+opt+'\\']['+idx+'].i=this.value\">'+S.ing.map(ig=>'<option value=\"'+ig.id+'\" '+(ig.id==r.i?'selected':'')+'>'+E(ig.n)+' ('+ig.u+')</option>').join('')+'</select><input type=\"number\" value=\"'+r.q+'\" style=\"max-width:75px\" onchange=\"ed.vrec[\\''+gk+'\\'][\\''+opt+'\\']['+idx+'].q=+this.value||0\"><button class=\"btn d s f0\" onclick=\"edSync();ed.vrec[\\''+gk+'\\'][\\''+opt+'\\'].splice('+idx+',1);edR()\">×</button></div>'});vh+='<button class=\"btn g s\" onclick=\"edSync();ed.vrec[\\''+gk+'\\'][\\''+opt+'\\'].push({i:S.ing[0]?.id,q:1});edR()\">+ Bahan '+opt+'</button>'});vh+='</div>'});return vh})() + `"
+    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>` + " + varUI + " + `"
   );
 
   el.textContent = code;
 })();
 </script>
- 
-      </body>
+     <script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script></body>
     </html>
