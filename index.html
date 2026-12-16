@@ -1031,7 +1031,13 @@ var finalPatch = [
 "};"
 ].join("\n");
 
-el.textContent = c + "\n" + logoAndBt + "\n" + quickBtBtn + "\n" + paketAkhir + "\n" + finalPatch;
+el.textContent = [
+  c,
+  typeof logoAndBt !== 'undefined' ? logoAndBt : '',
+  typeof quickBtBtn !== 'undefined' ? quickBtBtn : '',
+  typeof paketAkhir !== 'undefined' ? paketAkhir : '',
+  typeof finalPatch !== 'undefined' ? finalPatch : ''
+].join("\n");
 })();
 </script>
 
