@@ -1,15 +1,17 @@
 /* Service worker D'PAWIRO Kasir: aplikasi bisa dibuka tanpa internet setelah dimuat sekali.
    Naikkan VERSI setiap kali Anda mengganti file aplikasi. */
-const VERSI = 'dpawiro-v1.7';
+const VERSI = 'dpawiro-v1.8';
 const INTI = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(INTI)).then(() => self.skipWaiting()));
 });
+
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSI).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
+
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
