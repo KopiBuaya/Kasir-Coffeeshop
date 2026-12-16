@@ -659,9 +659,75 @@ var bt = [
 "document.removeEventListener('pointerdown',o);setTimeout(btAutoReconnect,500);},{once:true});"
 ].join("\n");
 
-el.textContent = c + "\n" + bt;
+var logoAndBt = [
+"async function logoToEscPos(src) {",
+"  if (!src) return new Uint8Array(0);",
+"  return new Promise(res => {",
+"    const img = new Image();",
+"    img.onload = () => {",
+"      const w = 192, h = Math.round(img.height * w / img.width);",
+"      const cv = document.createElement('canvas');",
+"      cv.width = w; cv.height = h;",
+"      const ctx = cv.getContext('2d');",
+"      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);",
+"      ctx.drawImage(img, 0, 0, w, h);",
+"      const d = ctx.getImageData(0, 0, w, h).data;",
+"      const wb = w / 8, out = [0x1b, 0x61, 0x01, 0x1d, 0x76, 0x30, 0x00, wb & 0xff, (wb >> 8) & 0xff, h & 0xff, (h >> 8) & 0xff];",
+"      for (let y = 0; y < h; y++) {",
+"        for (let x = 0; x < wb; x++) {",
+"          let b = 0;",
+"          for (let k = 0; k < 8; k++) {",
+"            const i = (y * w + x * 8 + k) * 4;",
+"            const lum = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];",
+"            if (d[i+3] > 128 && lum < 160) b |= (1 << (7 - k));",
+"          }",
+"          out.push(b);",
+"        }",
+"      }",
+"      out.push(0x0a);",
+"      res(new Uint8Array(out));",
+"    };",
+"    img.onerror = () => res(new Uint8Array(0));",
+"    img.src = src;",
+"  });",
+"}",
+"rcBt = async function(id) {",
+"  const s = S.sales.find(x => x.id == id), sh = S.shop, tn = s.m == 'Tunai', pd = s.paid ?? s.total;",
+"  const lg = await logoToEscPos(sh.logo);",
+"  const hd = toBytes('\\x1b@\\x1ba\\x01\\x1bE\\x01' + (sh.n || '') + '\\n\\x1bE\\x00' + (sh.a || '') +",
+"    (sh.p ? '\\nTelp: ' + sh.p : '') + '\\n\\x1ba\\x00' + SEP +",
+"    two('No. ' + pad(s), dts(s)) + (s.type || 'Dine in') + (s.note ? ' / ' + s.note : '') + '\\n' +",
+"    (s.cn ? 'Pelanggan: ' + s.cn + '\\n' : '') + SEP);",
+"  const bd = toBytes(s.items.map(i => two(i.q + 'x ' + i.n, R(i.price * i.q))).join('') + SEP +",
+"    two('Subtotal', R(s.total + s.disc)) + (s.disc ? two(s.dl || 'Diskon', '-' + R(s.disc)) : '') +",
+"    '\\x1bE\\x01' + two('TOTAL', R(s.total)) + '\\x1bE\\x00' +",
+"    two(s.m, R(tn ? pd : s.total)) + (tn ? two('Kembalian', R(pd - s.total)) : ''));",
+"  const ft = toBytes('\\x1ba\\x01\\n' + (sh.ig ? 'IG: ' + sh.ig + '\\n' : '') +",
+"    (sh.tt ? 'TikTok: ' + sh.tt + '\\n' : '') + (sh.f || '') + '\\n\\n\\n\\n');",
+"  const all = new Uint8Array(lg.length + hd.length + bd.length + ft.length);",
+"  all.set(lg, 0); all.set(hd, lg.length); all.set(bd, lg.length + hd.length); all.set(ft, lg.length + hd.length + bd.length);",
+"  btSend('Struk', all);",
+"};",
+"async function btAutoReconnect() {",
+"  if (!navigator.bluetooth || !navigator.bluetooth.getDevices || !S.pr) return;",
+"  try {",
+"    const d = await navigator.bluetooth.getDevices();",
+"    for (const s of PSLOT) {",
+"      if ((bt[s] && bt[s].dev && bt[s].dev.gatt.connected) || !S.pr[s]) continue;",
+"      const x = d.find(k => (k.name || 'Printer') == S.pr[s]);",
+"      if (x) { const ch = await btFind(x); bt[s] = { dev: x, ch }; toast('Printer ' + s + ' tersambung'); }",
+"    }",
+"  } catch (e) {}",
+"}",
+"document.addEventListener('pointerdown', function(){ setTimeout(btAutoReconnect, 400); });",
+"const _afterLogin = afterLogin;",
+"afterLogin = async function() { await _afterLogin(); setTimeout(btAutoReconnect, 800); };"
+].join("\n");
+
+el.textContent = c + "\n" + logoAndBt;
 })();
 </script>
+
 
 <script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script></body>
     </html>
