@@ -1,15 +1,18 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><title>D'PAWIRO COFFEE · Kasir</title>
-<meta name="theme-color" content="#c8102e">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="D'PAWIRO">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <title>D'PAWIRO COFFEE · Kasir</title>
+    <meta name="theme-color" content="#c8102e">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="D'PAWIRO">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
 :root{--bg:#fff5f6;--bg2:#ffe3e8;--ac2:#ffe4e9;--ok:#1f8a5b;--card:#fff;--ink:#2b1215;--mut:#8a5a60;--ln:#f3d4d8;--ac:#c8102e;--acx:#fff;--bad:#a4161a;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c0f12;--bg2:#26121a;--ac2:#3a1d25;--ok:#5fd09a;--card:#2a1519;--ink:#fbe9ec;--mut:#c9a0a7;--ln:#44262c;--ac:#ff6b81;--acx:#2a0a10;--bad:#ff8a8a;--warn:#f0b35a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1c0f12;--bg2:#26121a;--ac2:#3a1d25;--ok:#5fd09a;--card:#2a1519;--ink:#fbe9ec;--mut:#c9a0a7;--ln:#44262c;--ac:#ff6b81;--acx:#2a0a10;--bad:#ff8a8a;--warn:#f0b35a;color-scheme:dark}
@@ -68,19 +71,44 @@ header b{color:var(--ac)}
 th{color:var(--ac)}
 #t{background:var(--ac);color:var(--acx)}
 @media(max-width:799px){main{padding-bottom:84px}}
-</style></head><body>
-<header id="hd"><b>D'PAWIRO COFFEE</b>
-<button class="tab" data-t="kasir" onclick="go('kasir')">Kasir</button>
-<button class="tab" data-t="menu" onclick="go('menu')">Menu &amp; HPP</button>
-<button class="tab" data-t="stok" onclick="go('stok')">Stok</button>
-<button class="tab" data-t="lap" onclick="go('lap')">Laporan</button></header>
-<main id="v"></main>
-<div id="bar"><button class="btn" style="width:100%" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})" id="barb"></button></div>
-<div id="m" onclick="if(event.target===this)cm()"><div id="mb"></div></div><div id="lg" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px"><div class="card" style="width:100%;max-width:340px"><h2 style="margin-top:0">D'PAWIRO COFFEE</h2><div class="mut">Masuk untuk membuka kasir</div><label>Email</label><input id="le" type="email" autocomplete="username"><label>Kata sandi</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"><div id="lerr" class="bad mut" style="min-height:20px;margin-top:6px"></div><button class="btn" style="width:100%" onclick="login()">Masuk</button></div></div><div id="t"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="firebase-config.js"></script>
-<script>(function(){var c=window.FIREBASE_CONFIG;if(!(c&&c.apiKey)){try{var l=JSON.parse(localStorage.getItem("kasirkopi_fbcfg"));if(l&&l.apiKey){window.FIREBASE_CONFIG=c=l}}catch(e){}}if(c&&c.apiKey){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>')})}})();</script>
-<script>
+</style></head>
+    <body>
+      <header id="hd">
+        <b>D'PAWIRO COFFEE</b>
+        <button class="tab" data-t="kasir" onclick="go('kasir')">Kasir</button>
+        <button class="tab" data-t="menu" onclick="go('menu')">Menu &amp; HPP</button>
+        <button class="tab" data-t="stok" onclick="go('stok')">Stok</button>
+        <button class="tab" data-t="lap" onclick="go('lap')">Laporan</button>
+      </header>
+      <main id="v">
+      </main>
+      <div id="bar">
+        <button class="btn" style="width:100%" onclick="document.getElementById('cart').scrollIntoView({behavior:'smooth'})" id="barb">
+        </button>
+      </div>
+      <div id="m" onclick="if(event.target===this)cm()">
+        <div id="mb">
+        </div>
+      </div>
+      <div id="lg" style="position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px">
+        <div class="card" style="width:100%;max-width:340px">
+          <h2 style="margin-top:0">D'PAWIRO COFFEE</h2>
+          <div class="mut">Masuk untuk membuka kasir</div>
+          <label>Email</label>
+          <input id="le" type="email" autocomplete="username">
+          <label>Kata sandi</label>
+          <input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+          <div id="lerr" class="bad mut" style="min-height:20px;margin-top:6px">
+          </div>
+          <button class="btn" style="width:100%" onclick="login()">Masuk</button>
+        </div>
+      </div>
+      <div id="t">
+      </div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+      <script src="firebase-config.js"></script>
+      <script>(function(){var c=window.FIREBASE_CONFIG;if(!(c&&c.apiKey)){try{var l=JSON.parse(localStorage.getItem("kasirkopi_fbcfg"));if(l&&l.apiKey){window.FIREBASE_CONFIG=c=l}}catch(e){}}if(c&&c.apiKey){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>')})}})();</script>
+      <script>
 window.IDB={db:null,ok:false,
 open:function(){return new Promise(function(res){try{var r=indexedDB.open("dpawiro-kasir",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){IDB.db=r.result;IDB.ok=true;res(true)};r.onerror=function(){res(false)};r.onblocked=function(){res(false)}}catch(e){res(false)}})},
 get:function(k){return new Promise(function(res,rej){try{var q=IDB.db.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}})},
@@ -100,7 +128,7 @@ if(v==null&&old){await IDB.set(K,old);if((await IDB.get(K))===old){v=old;try{loc
 window.__SJ=v;
 })();
 </script>
-<script type="text/plain" id="app">
+      <script type="text/plain" id="app">
 const OID=(()=>{try{return localStorage.getItem('kasirkopi_outlet')||'utama'}catch(e){return 'utama'}})(),K=OID=='utama'?'kasirkopi_v1':'kasirkopi_v1_'+OID;let S=null;
 const DEV=(()=>{try{let d=localStorage.getItem('kasirkopi_dev');if(!d){d=Math.random().toString(36).slice(2,4).toUpperCase();localStorage.setItem('kasirkopi_dev',d)}return d}catch(e){return 'XX'}})();
 try{S=JSON.parse(window.__SJ)}catch(e){}
@@ -448,172 +476,103 @@ render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </script>
-<script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script>
-                                                                                                                                                                              <script>
-window.__boot.then(function(){
-  setTimeout(function(){
-    const VDEF = {
-      suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },
-      gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },
-      pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },
-      masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }
-    };
+      <script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script>
+<script>
+(function(){
+  var el = document.getElementById("app");
+  if (!el) return;
+  var code = el.textContent;
 
-    const _bahan = window.bahan;
-    window.bahan = function(p, vars) {
-      let base = _bahan(p);
-      if (vars && p.vrec) {
-        Object.entries(vars).forEach(([gk, opt]) => {
-          const list = (p.vrec[gk] && p.vrec[gk][opt]) || [];
-          list.forEach(r => { if (ing(r.i)) base += ing(r.i).cost * r.q; });
-        });
-      }
-      return base;
-    };
-    window.hpp = function(p, vars) { return window.bahan(p, vars) + (+p.oh || 0); };
+  var helper = `
+const VDEF = {
+  suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },
+  gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },
+  pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },
+  masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }
+};
+const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');
+const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';
+function togVGrp(gk, on) {
+  edSync();
+  ed.vgrp = ed.vgrp || [];
+  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
+  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
+  edR();
+}
+function renderVarModal() {
+  const { pid, sel } = window._vsel;
+  const p = prod(pid);
+  let h = '<h2 style="margin-top:0">' + E(p.n) + '</h2><div class="mut">Pilih varian menu:</div>';
+  p.vgrp.forEach(gk => {
+    const g = VDEF[gk]; if (!g) return;
+    h += '<label>' + g.label + '</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">' +
+      g.opts.map(o => '<button class="btn ' + (sel[gk] == o ? '' : 'g') + ' s" onclick="window._vsel.sel[\\'' + gk + '\\']=\\'' + o + '\\';renderVarModal()">' + o + '</button>').join('') +
+      '</div>';
+  });
+  h += '<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah ke pesanan</button></div>';
+  mod(h);
+}
+function confirmVarAdd() {
+  const { pid, sel } = window._vsel;
+  const key = vKey(pid, sel);
+  const c = S.cart;
+  let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);
+  if (item) item.q++;
+  else c.items.push({ pid, q: 1, vars: { ...sel }, key });
+  save(); cm(); render();
+}
+`;
 
-    const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');
-    const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';
+  code = helper + code;
 
-    const _add = window.add;
-    window.add = function(id) {
-      const p = prod(id);
-      if (!p || !p.vgrp || !p.vgrp.length) return _add(id);
-      const sel = {};
-      p.vgrp.forEach(gk => { if (VDEF[gk]) sel[gk] = VDEF[gk].opts[0]; });
-      window._vsel = { pid: id, sel };
-      renderVarModal();
-    };
+  code = code.replace(
+    "const bahan=p=>p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);",
+    "const bahan=(p,vars)=>{let b=p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);if(vars&&p.vrec)Object.entries(vars).forEach(([gk,opt])=>{((p.vrec[gk]&&p.vrec[gk][opt])||[]).forEach(r=>{if(ing(r.i))b+=ing(r.i).cost*r.q})});return b};"
+  );
 
-    window.renderVarModal = function() {
-      const { pid, sel } = window._vsel;
-      const p = prod(pid);
-      let h = `<h2 style="margin-top:0">${E(p.n)}</h2><div class="mut">Pilih varian menu sebelum masuk pesanan:</div>`;
-      p.vgrp.forEach(gk => {
-        const g = VDEF[gk]; if (!g) return;
-        h += `<label>${g.label}</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">` +
-          g.opts.map(o => `<button class="btn ${sel[gk] == o ? '' : 'g'} s" onclick="window._vsel.sel['${gk}']='${o}';renderVarModal()">${o}</button>`).join('') +
-          `</div>`;
-      });
-      h += `<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah ke pesanan</button></div>`;
-      mod(h);
-    };
+  code = code.replace(
+    "const hpp=p=>bahan(p)+(+p.oh||0);",
+    "const hpp=(p,vars)=>bahan(p,vars)+(+p.oh||0);"
+  );
 
-    window.confirmVarAdd = function() {
-      const { pid, sel } = window._vsel;
-      const key = vKey(pid, sel);
-      const c = S.cart;
-      let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);
-      if (item) item.q++;
-      else c.items.push({ pid, q: 1, vars: { ...sel }, key });
-      save(); cm(); render();
-    };
+  code = code.replace(
+    "function add(id){const c=S.cart,i=c.items.find(x=>x.pid==id);",
+    "function add(id){const p=prod(id);if(p&&p.vgrp&&p.vgrp.length){const sel={};p.vgrp.forEach(gk=>{if(VDEF[gk])sel[gk]=VDEF[gk].opts[0]});window._vsel={pid:id,sel};return renderVarModal();}const c=S.cart,i=c.items.find(x=>x.pid==id&&!x.vars);"
+  );
 
-    const _chg = window.chg;
-    window.chg = function(idOrKey, d) {
-      const c = S.cart;
-      let i = c.items.find(x => x.key == idOrKey || x.pid == idOrKey);
-      if (!i) return;
-      i.q += d;
-      if (i.q <= 0) c.items = c.items.filter(x => x !== i);
-      c.disc = Math.min(c.disc || 0, sub(c.items));
-      save(); render();
-    };
+  code = code.replace(
+    "function chg(id,d){const c=S.cart,i=c.items.find(x=>x.pid==id);",
+    "function chg(id,d){const c=S.cart,i=c.items.find(x=>(x.key||x.pid)==id);"
+  );
 
-    const _vKasir = window.vKasir;
-    window.vKasir = function() {
-      let html = _vKasir();
-      S.cart.items.forEach(i => {
-        if (i.vars && Object.keys(i.vars).length) {
-          const p = prod(i.pid);
-          const lbl = vText(i.vars);
-          html = html.replace(
-            `<div class="ln"><div>${E(p.n)}<div class="mut">`,
-            `<div class="ln"><div>${E(p.n)}<span class="ok">${E(lbl)}</span><div class="mut">`
-          );
-          html = html.replace(`onclick="chg('${i.pid}',-1)"`, `onclick="chg('${i.key}',-1)"`);
-          html = html.replace(`onclick="chg('${i.pid}',1)"`, `onclick="chg('${i.key}',1)"`);
-        }
-      });
-      return html;
-    };
+  code = code.replace(
+    "c.items.map(i=>{const p=prod(i.pid);return `<div class=\"ln\"><div>${E(p.n)}<div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${i.pid}',-1)\">−</button>${i.q}<button onclick=\"chg('${i.pid}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')",
+    "c.items.map(i=>{const p=prod(i.pid),k=i.key||i.pid;return `<div class=\"ln\"><div>${E(p.n)}<span class=\"ok\">${E(vText(i.vars))}</span><div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${k}',-1)\">−</button>${i.q}<button onclick=\"chg('${k}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')"
+  );
 
-    const _edR = window.edR;
-    window.edR = function() {
-      _edR();
-      ed.vgrp = ed.vgrp || [];
-      ed.vrec = ed.vrec || {};
-      const box = document.getElementById('mb');
-      const target = box.querySelector('.ln');
-      if (!target) return;
+  code = code.replace(
+    "const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n,q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p),bahan:bahan(p)}});",
+    "const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n+vText(i.vars),q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p,i.vars),bahan:bahan(p,i.vars),vars:i.vars||null}});"
+  );
 
-      let vHtml = `<h2 style="font-size:15px;margin-top:14px">Opsi Varian Menu (Centang yang aktif)</h2><div class="row" style="flex-wrap:wrap;margin-bottom:8px">`;
-      Object.entries(VDEF).forEach(([gk, g]) => {
-        const chk = ed.vgrp.includes(gk) ? 'checked' : '';
-        vHtml += `<label style="display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ${chk} onchange="togVGrp('${gk}',this.checked)"> ${g.label}</label>`;
-      });
-      vHtml += `</div>`;
+  code = code.replace(
+    "pm.items.forEach(i=>prod(i.pid).rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}}));",
+    "pm.items.forEach(i=>{const p=prod(i.pid);p.rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}});if(i.vars&&p.vrec)Object.entries(i.vars).forEach(([gk,opt])=>{((p.vrec[gk]&&p.vrec[gk][opt])||[]).forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}})})});"
+  );
 
-      ed.vgrp.forEach(gk => {
-        const g = VDEF[gk]; if (!g) return;
-        ed.vrec[gk] = ed.vrec[gk] || {};
-        vHtml += `<div class="card" style="padding:8px;margin-bottom:8px"><b>Resep Tambahan/Pengurangan: ${g.label}</b><div class="mut">Isi angka minus (misal -10) untuk mengurangi takaran resep dasar.</div>`;
-        g.opts.forEach(opt => {
-          ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];
-          vHtml += `<div style="margin-top:6px"><u>${opt}</u></div>`;
-          ed.vrec[gk][opt].forEach((r, idx) => {
-            vHtml += `<div class="row" style="margin:4px 0"><select onchange="ed.vrec['${gk}']['${opt}'][${idx}].i=this.value">` +
-              S.ing.map(ig => `<option value="${ig.id}" ${ig.id == r.i ? 'selected' : ''}>${E(ig.n)} (${ig.u})</option>`).join('') +
-              `</select><input type="number" value="${r.q}" style="max-width:75px" onchange="ed.vrec['${gk}']['${opt}'][${idx}].q=+this.value||0"><button class="btn d s f0" onclick="edSync();ed.vrec['${gk}']['${opt}'].splice(${idx},1);edR()">×</button></div>`;
-          });
-          vHtml += `<button class="btn g s" onclick="edSync();ed.vrec['${gk}']['${opt}'].push({i:S.ing[0]?.id,q:1});edR()">+ Bahan ${opt}</button>`;
-        });
-        vHtml += `</div>`;
-      });
+  code = code.replace(
+    "function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n,q:i.q})});return g}",
+    "function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n+vText(i.vars),q:i.q})});return g}"
+  );
 
-      const div = document.createElement('div');
-      div.innerHTML = vHtml;
-      target.parentNode.insertBefore(div, target);
-    };
+  code = code.replace(
+    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>",
+    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>` + (function(){ed.vgrp=ed.vgrp||[];ed.vrec=ed.vrec||{};let vh='<h2 style=\"font-size:15px;margin-top:14px\">Opsi Varian Menu (Centang yang aktif)</h2><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:8px\">';Object.entries(VDEF).forEach(([gk,g])=>{vh+='<label style=\"display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)\"><input type=\"checkbox\" style=\"width:auto\" '+(ed.vgrp.includes(gk)?'checked':'')+' onchange=\"togVGrp(\\''+gk+'\\',this.checked)\"> '+g.label+'</label>'});vh+='</div>';ed.vgrp.forEach(gk=>{const g=VDEF[gk];if(!g)return;ed.vrec[gk]=ed.vrec[gk]||{};vh+='<div class=\"card\" style=\"padding:8px;margin-bottom:8px\"><b>Resep Varian: '+g.label+'</b><div class=\"mut\">Isi angka minus (misal -10) untuk mengurangi takaran bahan dasar.</div>';g.opts.forEach(opt=>{ed.vrec[gk][opt]=ed.vrec[gk][opt]||[];vh+='<div style=\"margin-top:6px\"><u>'+opt+'</u></div>';ed.vrec[gk][opt].forEach((r,idx)=>{vh+='<div class=\"row\" style=\"margin:4px 0\"><select onchange=\"ed.vrec[\\''+gk+'\\'][\\''+opt+'\\']['+idx+'].i=this.value\">'+S.ing.map(ig=>'<option value=\"'+ig.id+'\" '+(ig.id==r.i?'selected':'')+'>'+E(ig.n)+' ('+ig.u+')</option>').join('')+'</select><input type=\"number\" value=\"'+r.q+'\" style=\"max-width:75px\" onchange=\"ed.vrec[\\''+gk+'\\'][\\''+opt+'\\']['+idx+'].q=+this.value||0\"><button class=\"btn d s f0\" onclick=\"edSync();ed.vrec[\\''+gk+'\\'][\\''+opt+'\\'].splice('+idx+',1);edR()\">×</button></div>'});vh+='<button class=\"btn g s\" onclick=\"edSync();ed.vrec[\\''+gk+'\\'][\\''+opt+'\\'].push({i:S.ing[0]?.id,q:1});edR()\">+ Bahan '+opt+'</button>'});vh+='</div>'});return vh})() + `"
+  );
 
-    window.togVGrp = function(gk, on) {
-      edSync();
-      ed.vgrp = ed.vgrp || [];
-      if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
-      if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
-      edR();
-    };
-
-    window.finish = function() {
-      if (pm.m == 'Tunai' && (+pm.cash || 0) < pm.tot) return toast('Uang diterima kurang');
-      const its = pm.items.map(i => {
-        const p = prod(i.pid);
-        return { pid: p.id, n: p.n + vText(i.vars), q: i.q, price: net(p, memOn()), k: p.k || 'Minuman', hpp: window.hpp(p, i.vars), bahan: window.bahan(p, i.vars), vars: i.vars || null };
-      });
-      const s = { id: uid(), t: Date.now(), items: its, disc: pm.disc, total: pm.tot, m: pm.m, no: (S.seq = (S.seq || 0) + 1), no2: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + DEV + String(S.seq).padStart(3, '0'), type: ty(), note: (S.cart.note || '').trim(), cid: S.cart.cust || null, cn: (custOf(S.cart.cust) || {}).n || '', dl: pm.dl, paid: pm.m == 'Tunai' ? (+pm.cash || 0) : pm.tot, cogs: its.reduce((a, i) => a + i.hpp * i.q, 0) };
-      const mvm = {};
-      pm.items.forEach(i => {
-        const p = prod(i.pid);
-        p.rec.forEach(r => { const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; } });
-        if (i.vars && p.vrec) {
-          Object.entries(i.vars).forEach(([gk, opt]) => {
-            ((p.vrec[gk] && p.vrec[gk][opt]) || []).forEach(r => {
-              const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; }
-            });
-          });
-        }
-      });
-      s.mv = Object.entries(mvm).map(([i, q]) => ({ i, q }));
-      S.sales.push(s);
-      const done = pm.done; done(); save(); render(); rcM(s.id, true);
-    };
-
-    window.grp = function(items) {
-      const g = {};
-      items.forEach(i => { const p = prod(i.pid), a = p.st || 'Bar'; if (a == 'Retail') return; (g[a] = g[a] || []).push({ n: p.n + vText(i.vars), q: i.q }); });
-      return g;
-    };
-  }, 300);
-});
+  el.textContent = code;
+})();
 </script>
- </body></html>
+ 
+      </body>
+    </html>
