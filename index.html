@@ -476,133 +476,175 @@ render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </script>
-
- <script>
+<script>
 (function(){
-  var el = document.getElementById("app");
-  if (!el) return;
-  var code = el.textContent;
+var el = document.getElementById("app");
+if (!el) return;
+var c = el.textContent;
 
-  var helper = [
-    "const VDEF = {",
-    "  suhu: { label: 'Suhu', opts: ['Panas', 'Dingin'] },",
-    "  gula: { label: 'Level Gula', opts: ['Manis', 'Sedang', 'Less Sugar'] },",
-    "  pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },",
-    "  masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }",
-    "};",
-    "const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');",
-    "const vText = (vars) => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';",
-    "function togVGrp(gk, on) {",
-    "  edSync();",
-    "  ed.vgrp = ed.vgrp || [];",
-    "  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);",
-    "  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);",
-    "  edR();",
-    "}",
-    "function setVSel(gk, opt) { window._vsel.sel[gk] = opt; renderVarModal(); }",
-    "function renderVarModal() {",
-    "  const { pid, sel } = window._vsel;",
-    "  const p = prod(pid);",
-    "  let h = '<h2 style=\"margin-top:0\">' + E(p.n) + '</h2><div class=\"mut\">Pilih varian menu:</div>';",
-    "  p.vgrp.forEach(gk => {",
-    "    const g = VDEF[gk]; if (!g) return;",
-    "    h += '<label>' + g.label + '</label><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:6px\">' +",
-    "      g.opts.map(o => '<button class=\"btn ' + (sel[gk] == o ? '' : 'g') + ' s\" onclick=\"setVSel(\\'' + gk + '\\',\\'' + o + '\\')\">' + o + '</button>').join('') +",
-    "      '</div>';",
-    "  });",
-    "  h += '<div class=\"row\" style=\"margin-top:14px\"><button class=\"btn g\" onclick=\"cm()\">Batal</button><button class=\"btn\" onclick=\"confirmVarAdd()\">Tambah ke pesanan</button></div>';",
-    "  mod(h);",
-    "}",
-    "function confirmVarAdd() {",
-    "  const { pid, sel } = window._vsel;",
-    "  const key = vKey(pid, sel);",
-    "  const c = S.cart;",
-    "  let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);",
-    "  if (item) item.q++;",
-    "  else c.items.push({ pid, q: 1, vars: Object.assign({}, sel), key });",
-    "  save(); cm(); render();",
-    "}",
-    "function addVRec(gk, opt) { edSync(); ed.vrec[gk][opt].push({ i: S.ing[0] ? S.ing[0].id : '', q: 1 }); edR(); }",
-    "function delVRec(gk, opt, idx) { edSync(); ed.vrec[gk][opt].splice(idx, 1); edR(); }",
-    "function chgVRecI(gk, opt, idx, val) { ed.vrec[gk][opt][idx].i = val; }",
-    "function chgVRecQ(gk, opt, idx, val) { ed.vrec[gk][opt][idx].q = +val || 0; }"
-  ].join("\n") + "\n";
+var h = [
+"const VDEF={",
+"suhu:{label:'Suhu',opts:['Panas','Dingin']},",
+"gula:{label:'Level Gula',opts:['Manis','Sedang','Less Sugar']},",
+"pedas:{label:'Level Pedas',opts:['Pedas','Sedang','Tidak Pedas']},",
+"masak:{label:'Cara Masak',opts:['Goreng','Rebus']}",
+"};",
+"const vKey=(p,v)=>p+(v&&Object.keys(v).length?'::'+",
+"Object.entries(v).sort().map(x=>x[0]+'='+x[1]).join('|'):'');",
+"const vText=v=>v&&Object.keys(v).length?",
+"' ('+Object.values(v).join(', ')+')':'';",
+"function togVGrp(g,on){",
+"edSync();ed.vgrp=ed.vgrp||[];",
+"if(on&&!ed.vgrp.includes(g))ed.vgrp.push(g);",
+"if(!on)ed.vgrp=ed.vgrp.filter(x=>x!==g);edR();",
+"}",
+"function setVSel(g,o){window._vsel.sel[g]=o;renderVarModal();}",
+"function renderVarModal(){",
+"const{pid,sel}=window._vsel,p=prod(pid);",
+"let s='<h2 style=\"margin-top:0\">'+E(p.n)+'</h2>';",
+"p.vgrp.forEach(gk=>{const g=VDEF[gk];if(!g)return;",
+"s+='<label>'+g.label+'</label><div class=\"row\">'+",
+"g.opts.map(o=>'<button class=\"btn '+(sel[gk]==o?'':'g')+",
+"' s\" onclick=\"setVSel(\\''+gk+'\\',\\''+o+'\\')\">'+o+",
+"'</button>').join('')+'</div>';});",
+"s+='<div class=\"row\" style=\"margin-top:12px\">'+",
+"'<button class=\"btn g\" onclick=\"cm()\">Batal</button>'+",
+"'<button class=\"btn\" onclick=\"confirmVarAdd()\">Tambah</button></div>';",
+"mod(s);",
+"}",
+"function confirmVarAdd(){",
+"const{pid,sel}=window._vsel,k=vKey(pid,sel),ct=S.cart;",
+"let it=ct.items.find(x=>(x.key||vKey(x.pid,x.vars))==k);",
+"if(it)it.q++;else ct.items.push({pid,q:1,vars:Object.assign({},sel),key:k});",
+"save();cm();render();",
+"}",
+"function addVRec(g,o){edSync();ed.vrec[g][o].push({i:S.ing[0]?.id||'',q:1});edR();}",
+"function delVRec(g,o,x){edSync();ed.vrec[g][o].splice(x,1);edR();}",
+"function chgVRecI(g,o,x,v){ed.vrec[g][o][x].i=v;}",
+"function chgVRecQ(g,o,x,v){ed.vrec[g][o][x].q=+v||0;}",
+"function onLogoFile(inp){",
+"const f=inp.files[0];if(!f)return;const r=new FileReader();",
+"r.onload=function(){const img=new Image();img.onload=function(){",
+"const cv=document.createElement('canvas'),m=220;",
+"const sc=img.width>m?m/img.width:1;",
+"cv.width=img.width*sc;cv.height=img.height*sc;",
+"cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);",
+"window._tmpLogo=cv.toDataURL('image/png');",
+"const pv=$('#slg_pv');if(pv){pv.src=window._tmpLogo;pv.style.display='block';}",
+"};img.src=r.result;};r.readAsDataURL(f);",
+"}",
+"function saveShopExt(){",
+"S.shop={n:$('#sn').value,a:$('#sa').value,p:$('#sp_tel').value,",
+"ig:$('#sig').value,tt:$('#stt').value,f:$('#sf').value,",
+"logo:window._tmpLogo!==undefined?window._tmpLogo:(S.shop.logo||'')};",
+"save();cm();render();toast('Tersimpan');",
+"}"
+].join("\n") + "\n";
 
-  code = helper + code;
+c = h + c;
+c = c.replace(
+"const bahan=p=>p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);",
+"const bahan=(p,v)=>{let b=p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);if(v&&p.vrec)Object.entries(v).forEach(([g,o])=>{((p.vrec[g]&&p.vrec[g][o])||[]).forEach(r=>{if(ing(r.i))b+=ing(r.i).cost*r.q})});return b};"
+);
 
-  code = code.replace(
-    "const bahan=p=>p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);",
-    "const bahan=(p,vars)=>{let b=p.rec.reduce((a,r)=>a+(ing(r.i)?ing(r.i).cost*r.q:0),0);if(vars&&p.vrec)Object.entries(vars).forEach(([gk,opt])=>{((p.vrec[gk]&&p.vrec[gk][opt])||[]).forEach(r=>{if(ing(r.i))b+=ing(r.i).cost*r.q})});return b};"
-  );
+c = c.replace(
+"const hpp=p=>bahan(p)+(+p.oh||0);",
+"const hpp=(p,v)=>bahan(p,v)+(+p.oh||0);"
+);
 
-  code = code.replace(
-    "const hpp=p=>bahan(p)+(+p.oh||0);",
-    "const hpp=(p,vars)=>bahan(p,vars)+(+p.oh||0);"
-  );
+c = c.replace(
+"function add(id){const c=S.cart,i=c.items.find(x=>x.pid==id);",
+"function add(id){const p=prod(id);if(p&&p.vgrp&&p.vgrp.length){const sel={};p.vgrp.forEach(g=>{if(VDEF[g])sel[g]=VDEF[g].opts[0]});window._vsel={pid:id,sel};return renderVarModal();}const c=S.cart,i=c.items.find(x=>x.pid==id&&!x.vars);"
+);
 
-  code = code.replace(
-    "function add(id){const c=S.cart,i=c.items.find(x=>x.pid==id);",
-    "function add(id){const p=prod(id);if(p&&p.vgrp&&p.vgrp.length){const sel={};p.vgrp.forEach(gk=>{if(VDEF[gk])sel[gk]=VDEF[gk].opts[0]});window._vsel={pid:id,sel};return renderVarModal();}const c=S.cart,i=c.items.find(x=>x.pid==id&&!x.vars);"
-  );
+c = c.replace(
+"function chg(id,d){const c=S.cart,i=c.items.find(x=>x.pid==id);",
+"function chg(id,d){const c=S.cart,i=c.items.find(x=>(x.key||x.pid)==id);"
+);
 
-  code = code.replace(
-    "function chg(id,d){const c=S.cart,i=c.items.find(x=>x.pid==id);",
-    "function chg(id,d){const c=S.cart,i=c.items.find(x=>(x.key||x.pid)==id);"
-  );
+c = c.replace(
+"c.items.map(i=>{const p=prod(i.pid);return `<div class=\"ln\"><div>${E(p.n)}<div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${i.pid}',-1)\">−</button>${i.q}<button onclick=\"chg('${i.pid}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')",
+"c.items.map(i=>{const p=prod(i.pid),k=i.key||i.pid;return `<div class=\"ln\"><div>${E(p.n)}<span class=\"ok\">${E(vText(i.vars))}</span><div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${k}',-1)\">−</button>${i.q}<button onclick=\"chg('${k}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')"
+);
 
-  code = code.replace(
-    "c.items.map(i=>{const p=prod(i.pid);return `<div class=\"ln\"><div>${E(p.n)}<div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${i.pid}',-1)\">−</button>${i.q}<button onclick=\"chg('${i.pid}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')",
-    "c.items.map(i=>{const p=prod(i.pid),k=i.key||i.pid;return `<div class=\"ln\"><div>${E(p.n)}<span class=\"ok\">${E(vText(i.vars))}</span><div class=\"mut\">${R(net(p,memOn()))}</div></div><div class=\"qty\"><button onclick=\"chg('${k}',-1)\">−</button>${i.q}<button onclick=\"chg('${k}',1)\">+</button></div><b>${R(net(p,memOn())*i.q)}</b></div>`}).join('')"
-  );
+c = c.replace(
+"const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n,q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p),bahan:bahan(p)}});",
+"const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n+vText(i.vars),q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p,i.vars),bahan:bahan(p,i.vars),vars:i.vars||null}});"
+);
 
-  code = code.replace(
-    "const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n,q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p),bahan:bahan(p)}});",
-    "const its=pm.items.map(i=>{const p=prod(i.pid);return {pid:p.id,n:p.n+vText(i.vars),q:i.q,price:net(p,memOn()),k:p.k||'Minuman',hpp:hpp(p,i.vars),bahan:bahan(p,i.vars),vars:i.vars||null}});"
-  );
+c = c.replace(
+"pm.items.forEach(i=>prod(i.pid).rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}}));",
+"pm.items.forEach(i=>{const p=prod(i.pid);p.rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}});if(i.vars&&p.vrec)Object.entries(i.vars).forEach(([g,o])=>{((p.vrec[g]&&p.vrec[g][o])||[]).forEach(r=>{const ig=ing(r.i);if(ig){ig.st-=r.q*i.q;mvm[ig.id]=(mvm[ig.id]||0)-r.q*i.q}})})});"
+);
+var varUI = [
+"(function(){",
+"ed.vgrp=ed.vgrp||[];ed.vrec=ed.vrec||{};",
+"let vh='<h2 style=\"font-size:15px;margin-top:14px\">Opsi Varian</h2><div class=\"row\" style=\"flex-wrap:wrap\">';",
+"Object.entries(VDEF).forEach(([gk,g])=>{",
+"vh+='<label style=\"display:flex;gap:6px;margin:4px 8px 4px 0;color:var(--ink)\"><input type=\"checkbox\" style=\"width:auto\" '+(ed.vgrp.includes(gk)?'checked':'')+' onchange=\"togVGrp(\\''+gk+'\\',this.checked)\">'+g.label+'</label>';",
+"});vh+='</div>';",
+"ed.vgrp.forEach(gk=>{const g=VDEF[gk];if(!g)return;ed.vrec[gk]=ed.vrec[gk]||{};",
+"vh+='<div class=\"card\" style=\"padding:8px;margin:6px 0\"><b>Resep '+g.label+'</b><div class=\"mut\">Isi minus (-10) untuk kurangi bahan dasar.</div>';",
+"g.opts.forEach(opt=>{ed.vrec[gk][opt]=ed.vrec[gk][opt]||[];vh+='<div style=\"margin-top:6px\"><u>'+opt+'</u></div>';",
+"ed.vrec[gk][opt].forEach((r,idx)=>{vh+='<div class=\"row\" style=\"margin:4px 0\"><select onchange=\"chgVRecI(\\''+gk+'\\',\\''+opt+'\\','+idx+',this.value)\">'+S.ing.map(ig=>'<option value=\"'+ig.id+'\" '+(ig.id==r.i?'selected':'')+'>'+E(ig.n)+' ('+ig.u+')</option>').join('')+'</select><input type=\"number\" value=\"'+r.q+'\" style=\"max-width:70px\" onchange=\"chgVRecQ(\\''+gk+'\\',\\''+opt+'\\','+idx+',this.value)\"><button class=\"btn d s f0\" onclick=\"delVRec(\\''+gk+'\\',\\''+opt+'\\','+idx+')\">×</button></div>';});",
+"vh+='<button class=\"btn g s\" onclick=\"addVRec(\\''+gk+'\\',\\''+opt+'\\')\">+ Bahan '+opt+'</button>';});vh+='</div>';});",
+"return vh;})()"
+].join("");
 
-  code = code.replace(
-    "pm.items.forEach(i=>prod(i.pid).rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}}));",
-    "pm.items.forEach(i=>{const p=prod(i.pid);p.rec.forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}});if(i.vars&&p.vrec)Object.entries(i.vars).forEach(([gk,opt])=>{((p.vrec[gk]&&p.vrec[gk][opt])||[]).forEach(r=>{const g=ing(r.i);if(g){g.st-=r.q*i.q;mvm[g.id]=(mvm[g.id]||0)-r.q*i.q}})})});"
-  );
+c = c.replace(
+"`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>",
+"`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>`+" + varUI + "+`"
+);
 
-  code = code.replace(
-    "function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n,q:i.q})});return g}",
-    "function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n+vText(i.vars),q:i.q})});return g}"
-  );
+c = c.replace(
+"<h2>Ringkasan laba</h2><div class=\"card\"><div class=\"ln\"><span>Omzet (${sl.length} transaksi)</span><b>${R(om)}</b></div>",
+"<h2>Ringkasan laba &amp; metode bayar</h2><div class=\"card\"><div class=\"ln\"><span>Omzet (${sl.length} transaksi)</span><b>${R(om)}</b></div>${['Tunai','QRIS','Transfer','Debit'].map(m=>`<div class=\"ln\"><span class=\"mut\" style=\"padding-left:10px\">• ${m} (${sl.filter(s=>s.m==m).length}x)</span><span>${R(byM[m]||0)}</span></div>`).join('')}"
+);
 
-  var varUI = [
-    "(function(){",
-    "  ed.vgrp = ed.vgrp || []; ed.vrec = ed.vrec || {};",
-    "  let vh = '<h2 style=\"font-size:15px;margin-top:14px\">Opsi Varian Menu (Centang yang aktif)</h2><div class=\"row\" style=\"flex-wrap:wrap;margin-bottom:8px\">';",
-    "  Object.entries(VDEF).forEach(([gk, g]) => {",
-    "    vh += '<label style=\"display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)\"><input type=\"checkbox\" style=\"width:auto\" ' + (ed.vgrp.includes(gk) ? 'checked' : '') + ' onchange=\"togVGrp(\\'' + gk + '\\',this.checked)\"> ' + g.label + '</label>';",
-    "  });",
-    "  vh += '</div>';",
-    "  ed.vgrp.forEach(gk => {",
-    "    const g = VDEF[gk]; if (!g) return;",
-    "    ed.vrec[gk] = ed.vrec[gk] || {};",
-    "    vh += '<div class=\"card\" style=\"padding:8px;margin-bottom:8px\"><b>Resep Varian: ' + g.label + '</b><div class=\"mut\">Isi angka minus (misal -10) untuk mengurangi takaran bahan dasar.</div>';",
-    "    g.opts.forEach(opt => {",
-    "      ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];",
-    "      vh += '<div style=\"margin-top:6px\"><u>' + opt + '</u></div>';",
-    "      ed.vrec[gk][opt].forEach((r, idx) => {",
-    "        vh += '<div class=\"row\" style=\"margin:4px 0\"><select onchange=\"chgVRecI(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ',this.value)\">' + S.ing.map(ig => '<option value=\"' + ig.id + '\" ' + (ig.id == r.i ? 'selected' : '') + '>' + E(ig.n) + ' (' + ig.u + ')</option>').join('') + '</select><input type=\"number\" value=\"' + r.q + '\" style=\"max-width:75px\" onchange=\"chgVRecQ(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ',this.value)\"><button class=\"btn d s f0\" onclick=\"delVRec(\\'' + gk + '\\',\\'' + opt + '\\',' + idx + ')\">×</button></div>';",
-    "      });",
-    "      vh += '<button class=\"btn g s\" onclick=\"addVRec(\\'' + gk + '\\',\\'' + opt + '\\')\">+ Bahan ' + opt + '</button>';",
-    "    });",
-    "    vh += '</div>';",
-    "  });",
-    "  return vh;",
-    "})()"
-  ].join("");
+c = c.replace(
+"function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n,q:i.q})});return g}",
+"function grp(items){const g={};items.forEach(i=>{const p=prod(i.pid),a=p.st||'Bar';if(a=='Retail')return;(g[a]=g[a]||[]).push({n:p.n+vText(i.vars),q:i.q})});return g}"
+);
+c = c.replace(
+"function shopM(){const s=S.shop;mod(`<h2 style=\"margin-top:0\">Pengaturan struk</h2><label>Nama coffeeshop</label><input id=\"sn\" value=\"${E(s.n)}\"><label>Alamat / kontak</label><input id=\"sa\" value=\"${E(s.a)}\"><label>Pesan di bawah struk</label><input id=\"sf\" value=\"${E(s.f)}\"><div class=\"row\" style=\"margin-top:14px\"><button class=\"btn g\" onclick=\"cm()\">Batal</button><button class=\"btn\" onclick=\"S.shop={n:$('#sn').value,a:$('#sa').value,f:$('#sf').value};save();cm();render();toast('Tersimpan')\">Simpan</button></div>`)}",
+"function shopM(){const s=S.shop;window._tmpLogo=undefined;mod(`<h2 style=\"margin-top:0\">Pengaturan struk</h2><label>Logo Struk</label><input type=\"file\" accept=\"image/*\" onchange=\"onLogoFile(this)\"><div style=\"margin-top:6px\"><img id=\"slg_pv\" src=\"${s.logo||''}\" style=\"max-height:54px;display:${s.logo?'block':'none'};border-radius:6px\"></div><label>Nama coffeeshop</label><input id=\"sn\" value=\"${E(s.n)}\"><label>Alamat</label><input id=\"sa\" value=\"${E(s.a)}\"><label>No. Telepon</label><input id=\"sp_tel\" value=\"${E(s.p||'')}\"><label>Instagram</label><input id=\"sig\" value=\"${E(s.ig||'')}\"><label>TikTok</label><input id=\"stt\" value=\"${E(s.tt||'')}\"><label>Pesan di bawah struk</label><input id=\"sf\" value=\"${E(s.f)}\"><div class=\"row\" style=\"margin-top:14px\"><button class=\"btn g\" onclick=\"cm()\">Batal</button><button class=\"btn\" onclick=\"saveShopExt()\">Simpan</button></div>`)}"
+);
 
-  code = code.replace(
-    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>",
-    "`<button class=\"btn g s\" onclick=\"edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()\">Tambah bahan</button>` + " + varUI + " + `"
-  );
+c = c.replace(
+"<div style=\"text-align:center\"><b>${E(sh.n)}</b><div>${E(sh.a)}</div></div>",
+"<div style=\"text-align:center\">${sh.logo?`<img src=\"${sh.logo}\" style=\"max-height:46px;margin:0 auto 4px;display:block\">`:''}<b>${E(sh.n)}</b><div>${E(sh.a)}</div>${sh.p?`<div>Telp: ${E(sh.p)}</div>`:''}</div>"
+);
 
-  el.textContent = code;
+c = c.replace(
+"<div style=\"text-align:center;margin-top:10px\">${E(sh.f)}</div>",
+"<div style=\"text-align:center;margin-top:10px\">${sh.ig?`<div>IG: ${E(sh.ig)}</div>`:''}${sh.tt?`<div>TikTok: ${E(sh.tt)}</div>`:''}<div style=\"margin-top:4px\">${E(sh.f)}</div></div>"
+);
+
+c = c.replace(
+"doc.setFont('courier','bold');doc.setFontSize(11);T(sh.n,40,'center');y+=5;doc.setFont('courier','normal');doc.setFontSize(8);\ndoc.splitTextToSize(sh.a||'',68).forEach(l=>{T(l,40,'center');y+=4});",
+"if(sh.logo){try{const ip=doc.getImageProperties(sh.logo),w=22,h=ip.height*w/ip.width;doc.addImage(sh.logo,'PNG',40-w/2,y,w,h);y+=h+3}catch(e){}}doc.setFont('courier','bold');doc.setFontSize(11);T(sh.n,40,'center');y+=5;doc.setFont('courier','normal');doc.setFontSize(8);\ndoc.splitTextToSize((sh.a||'')+(sh.p?'\\nTelp: '+sh.p:''),68).forEach(l=>{T(l,40,'center');y+=4});"
+);
+
+c = c.replace(
+"y+=2;doc.setFont('courier','normal');doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}",
+"y+=2;doc.setFont('courier','normal');const soc=[sh.ig?'IG: '+sh.ig:'',sh.tt?'TikTok: '+sh.tt:''].filter(Boolean).join(' | ');if(soc){T(soc,40,'center');y+=4}doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}"
+);
+
+var bt = [
+"async function btAutoReconnect(){",
+"if(!navigator.bluetooth||!navigator.bluetooth.getDevices||!S.pr)return;",
+"try{const d=await navigator.bluetooth.getDevices();",
+"for(const s of PSLOT){if(bt[s]||!S.pr[s])continue;",
+"const x=d.find(k=>(k.name||'Printer')==S.pr[s]);",
+"if(x){const ch=await btFind(x);bt[s]={dev:x,ch};toast('Printer '+s+' tersambung');}}}",
+"catch(e){}}",
+"document.addEventListener('pointerdown',function o(){",
+"document.removeEventListener('pointerdown',o);setTimeout(btAutoReconnect,500);},{once:true});"
+].join("\n");
+
+el.textContent = c + "\n" + bt;
 })();
 </script>
-     <script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script></body>
+
+<script>window.__boot.then(function(){var s=document.createElement("script");s.textContent=document.getElementById("app").textContent;document.body.appendChild(s)})</script></body>
     </html>
