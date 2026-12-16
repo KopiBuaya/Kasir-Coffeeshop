@@ -996,7 +996,42 @@ var paketAkhir = [
 "};"
 ].join("\n");
 
-el.textContent = c + "\n" + logoAndBt + "\n" + quickBtBtn + "\n" + paketAkhir;
+var finalPatch = [
+"window.repPdf = function() {",
+"  var h = '<h2 style=\"margin-top:0\">Unduh Laporan PDF</h2>' +",
+"    '<div class=\"mut\" style=\"margin-bottom:10px\">Pilih bagian laporan:</div>' +",
+"    '<div class=\"pay\" style=\"grid-template-columns:1fr\">' +",
+"    '<button class=\"btn\" onclick=\"cm();genRepPdf(\\'all\\')\">Semua Laporan</button>' +",
+"    '<button class=\"btn g\" onclick=\"cm();genRepPdf(\\'sales\\')\">Hanya Penjualan & Laba</button>' +",
+"    '<button class=\"btn g\" onclick=\"cm();genRepPdf(\\'cash\\')\">Hanya Cash Flow</button>' +",
+"    '<button class=\"btn g\" onclick=\"cm();genRepPdf(\\'inv\\')\">Hanya Stok / Inventory</button>' +",
+"    '</div><button class=\"btn g\" style=\"width:100%;margin-top:12px\" onclick=\"cm()\">Batal</button>';",
+"  mod(h);",
+"};",
+"const _baseRender = render;",
+"render = function() {",
+"  _baseRender();",
+"  if (tab === 'kasir') {",
+"    const hd = document.getElementById('hd');",
+"    if (hd) {",
+"      const b = hd.querySelector('b');",
+"      if (b) b.textContent = \"D'Pawiro\";",
+"      if (!document.getElementById('qbt_btn')) {",
+"        const ok = ['Struk','Bar','Dapur'].some(s => bt[s] && bt[s].dev && bt[s].dev.gatt.connected);",
+"        const btn = document.createElement('button');",
+"        btn.id = 'qbt_btn';",
+"        btn.className = 'tab';",
+"        btn.style.cssText = ok ? 'color:var(--ok);font-weight:800' : 'color:var(--bad)';",
+"        btn.innerHTML = ok ? '🖨️ Siap' : '🖨️ Putus';",
+"        btn.onclick = quickConnectBt;",
+"        hd.insertBefore(btn, hd.lastElementChild);",
+"      }",
+"    }",
+"  }",
+"};"
+].join("\n");
+
+el.textContent = c + "\n" + logoAndBt + "\n" + quickBtBtn + "\n" + paketAkhir + "\n" + finalPatch;
 })();
 </script>
 
