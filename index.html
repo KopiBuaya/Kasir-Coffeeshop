@@ -629,6 +629,15 @@ c = c.replace(
 "y+=2;doc.setFont('courier','normal');doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}",
 "y+=2;doc.setFont('courier','normal');const soc=[sh.ig?'IG: '+sh.ig:'',sh.tt?'TikTok: '+sh.tt:''].filter(Boolean).join(' | ');if(soc){T(soc,40,'center');y+=4}doc.splitTextToSize(sh.f||'',68).forEach(l=>{T(l,40,'center');y+=4});return y}"
 );
+c = c.replace(
+"sh.n+'\\n\\x1bE\\x00'+sh.a+'\\n\\x1ba\\x00'",
+"sh.n+'\\n\\x1bE\\x00'+sh.a+(sh.p?'\\nTelp: '+sh.p:'')+'\\n\\x1ba\\x00'"
+);
+
+c = c.replace(
+"'\\x1ba\\x01\\n'+sh.f+'\\n\\n\\n\\n'",
+"'\\x1ba\\x01\\n'+(sh.ig?'IG: '+sh.ig+'\\n':'')+(sh.tt?'TikTok: '+sh.tt+'\\n':'')+sh.f+'\\n\\n\\n\\n'"
+);
 
 var bt = [
 "async function btAutoReconnect(){",
