@@ -1,6 +1,6 @@
 /* Service worker D'PAWIRO Kasir: aplikasi bisa dibuka tanpa internet setelah dimuat sekali.
    Naikkan VERSI setiap kali Anda mengganti file aplikasi. */
-const VERSI = 'dpawiro-v1.8';
+const VERSI = 'dpawiro-v1.9';
 const INTI = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
