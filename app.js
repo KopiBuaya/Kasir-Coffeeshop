@@ -1114,34 +1114,6 @@ function kelolaM() {
   );
 }
 
-function logout() {
-  syncUn.forEach(function (f) {
-    try {
-      f();
-    } catch (e) {}
-  });
-  syncUn = [];
-  DB = null;
-  SYN = {};
-  unlocked = false;
-  cm();
-  if (typeof FB !== "undefined" && FB && FB.auth) {
-    FB.user = null;
-    FB.auth
-      .signOut()
-      .catch(function () {})
-      .finally(function () {
-        if ($("#lg")) $("#lg").style.display = "flex";
-        render();
-        toast("Berhasil keluar");
-      });
-  } else {
-    if ($("#lg")) $("#lg").style.display = "flex";
-    render();
-    toast("Sesi keluar");
-  }
-}
-
 let _shopDraft = null;
 function shopM() {
   const s = S.shop;
@@ -3250,36 +3222,88 @@ try {
 }
 
 function login() {
-  if (!FB) return;
-  $("#lerr").textContent = "";
-  FB.auth
-    .signInWithEmailAndPassword($("#le").value.trim(), $("#lp").value)
-    .catch(() => {
-      $("#lerr").textContent = "Email atau kata sandi salah";
-    });
-}
-async function afterLogin() {
-  outSync();
-  await initSync();
-  if (S.sync) return;
-  let empty = true;
-  try {
-    empty = (await FB.fs.collection(FB.P + "prod").limit(1).get()).empty;
-  } catch (e) {
-    return syncErr(e);
+  if (!FB || !FB.auth) {
+    if ($("#lerr")) $("#lerr").textContent = "Firebase belum siap / belum diatur";
+    return;
   }
-  if (!S.sales.length && !S.cash.length) return initSync(empty ? "up" : "join");
-  syncM();
+  if ($("#lerr")) $("#lerr").textContent = "";
+  var emailEl = $("#le");
+  var passEl = $("#lp");
+  var email = emailEl ? emailEl.value.trim() : "";
+  var pass = passEl ? passEl.value : "";
+  if (!email || !pass) {
+    if ($("#lerr")) $("#lerr").textContent = "Isi email dan kata sandi dulu";
+    return;
+  }
+  FB.auth.signInWithEmailAndPassword(email, pass).catch(function (err) {
+    if ($("#lerr")) {
+      $("#lerr").textContent = (err && err.message) || "Email atau kata sandi salah";
+    }
+  });
 }
+
+async function afterLogin() {
+  if (afterLogin._busy) return;
+  afterLogin._busy = true;
+  try {
+    outSync();
+    await initSync();
+    if (S.sync) return;
+    var empty = true;
+    try {
+      empty = (await FB.fs.collection(FB.P + "prod").limit(1).get()).empty;
+    } catch (e) {
+      syncErr(e);
+      return;
+    }
+    if (!S.sales.length && !S.cash.length) {
+      await initSync(empty ? "up" : "join");
+      return;
+    }
+    syncM();
+  } finally {
+    afterLogin._busy = false;
+  }
+}
+
 function bootAuth() {
-  if (!FB) return;
-  $("#lg").style.display = "flex";
-  FB.auth.onAuthStateChanged((u) => {
-    FB.user = u;
-    $("#lg").style.display = u ? "none" : "flex";
+  if (!FB || !FB.auth) return;
+  if ($("#lg")) $("#lg").style.display = "flex";
+  FB.auth.onAuthStateChanged(function (u) {
+    FB.user = u || null;
+    if ($("#lg")) $("#lg").style.display = u ? "none" : "flex";
     render();
     if (u) afterLogin();
   });
+}
+
+function logout() {
+  syncUn.forEach(function (f) {
+    try {
+      f();
+    } catch (e) {}
+  });
+  syncUn = [];
+  DB = null;
+  SYN = {};
+  unlocked = false;
+  cm();
+  var finishOut = function () {
+    if ($("#lp")) $("#lp").value = "";
+    if ($("#lerr")) $("#lerr").textContent = "";
+    if ($("#lg")) $("#lg").style.display = "flex";
+    render();
+    toast("Berhasil keluar");
+  };
+  if (typeof FB !== "undefined" && FB && FB.auth) {
+    FB.user = null;
+    FB.auth
+      .signOut()
+      .catch(function () {})
+      .finally(finishOut);
+  } else {
+    finishOut();
+  }
 }
 
 var DB = null,
