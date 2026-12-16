@@ -15,14 +15,16 @@
     <style>
 :root{--bg:#fff5f6;--bg2:#ffe3e8;--ac2:#ffe4e9;--ok:#1f8a5b;--card:#fff;--ink:#2b1215;--mut:#8a5a60;--ln:#f3d4d8;--ac:#c8102e;--acx:#fff;--bad:#a4161a;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c0f12;--bg2:#26121a;--ac2:#3a1d25;--ok:#5fd09a;--card:#2a1519;--ink:#fbe9ec;--mut:#c9a0a7;--ln:#44262c;--ac:#ff6b81;--acx:#2a0a10;--bad:#ff8a8a;--warn:#f0b35a;color-scheme:dark}}
+:root[data-theme="light"]{--bg:#fff5f6;--bg2:#ffe3e8;--ac2:#ffe4e9;--ok:#1f8a5b;--card:#fff;--ink:#2b1215;--mut:#8a5a60;--ln:#f3d4d8;--ac:#c8102e;--acx:#fff;--bad:#a4161a;--warn:#b45309;color-scheme:light}
 :root[data-theme="dark"]{--bg:#1c0f12;--bg2:#26121a;--ac2:#3a1d25;--ok:#5fd09a;--card:#2a1519;--ink:#fbe9ec;--mut:#c9a0a7;--ln:#44262c;--ac:#ff6b81;--acx:#2a0a10;--bad:#ff8a8a;--warn:#f0b35a;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2)) fixed;color:var(--ink);font:15px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:2px solid var(--ac);display:flex;gap:4px;padding:8px 10px;overflow-x:auto;align-items:center}
 header b{font-weight:800;font-size:17px;margin-right:8px;white-space:nowrap;color:var(--ac)}
-.tab{border:0;background:none;color:var(--mut);font:600 14px inherit;font-family:inherit;padding:8px 12px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.tab{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:7px 10px;border-radius:8px;white-space:nowrap;cursor:pointer}
 .tab.on{background:var(--ac);color:var(--acx)}
+.tab.bd{border:1px solid var(--ln);color:var(--ink)}
 main{max-width:1000px;margin:0 auto;padding:12px}
 h2{font-size:18px;margin:18px 0 8px;font-weight:800}
 .card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(200,16,46,.08)}
@@ -30,6 +32,7 @@ h2{font-size:18px;margin:18px 0 8px;font-weight:800}
 .pr{text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--ln);border-radius:10px;padding:10px;font:inherit;cursor:pointer}
 .pr:active,.pr:hover{border-color:var(--ac);background:var(--ac2)}
 .pr b{display:block}.pr s{color:var(--mut);font-size:12px}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--ac2);color:var(--ac);font-weight:600;margin-top:3px}
 button,select,input,textarea{font:inherit}
 .btn{background:var(--ac);color:var(--acx);border:0;border-radius:9px;padding:10px 14px;font-weight:600;cursor:pointer}
 .btn.g{background:none;color:var(--ac);border:1px solid var(--ac)}
@@ -49,7 +52,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .pay .btn.on{background:var(--ac);color:var(--acx)}
 #m{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #m.on{display:flex}
-#mb{background:var(--card);width:100%;max-width:520px;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#mb{background:var(--card);width:100%;max-width:540px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 @media(min-width:600px){#m{align-items:center}#mb{border-radius:16px}}
 #t{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ac);color:var(--acx);padding:9px 16px;border-radius:20px;z-index:30;display:none}
 #bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:none}
@@ -58,7 +61,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 @media(orientation:landscape) and (max-height:520px){.two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;align-items:start}#bar{display:none!important}main{max-width:none}#m{align-items:center}#mb{max-width:640px;max-height:96%;border-radius:16px}}
 @media(min-width:800px),(orientation:landscape) and (max-height:520px){#cart{position:sticky;top:56px;max-height:calc(100vh - 70px);overflow:auto}}
 @media print{header,main,#bar,#t,.np{display:none!important}body{background:#fff}#m{position:static;display:block;background:none}#mb{max-width:80mm;max-height:none;overflow:visible;padding:0;border-radius:0;background:#fff;color:#000;--ln:#999;--mut:#333}}
-</style>
+    </style>
   </head>
   <body>
     <header id="hd">
@@ -90,12 +93,23 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
     <div id="t"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="firebase-config.js"></script>
+    <script>
+window.addEventListener('error', function(ev) {
+  var el = document.getElementById('t');
+  if (el && ev && ev.message) {
+    el.textContent = 'Error: ' + ev.message;
+    el.style.display = 'block';
+    clearTimeout(el._h);
+    el._h = setTimeout(function() { el.style.display = 'none'; }, 3500);
+  }
+});
+    </script>
+    <script src="firebase-config.js" onerror="window.__fbCfgMissing=true"></script>
     <script>
 (function(){
   try {
     var th = localStorage.getItem("kasirkopi_theme");
-    if (th) document.documentElement.setAttribute("data-theme", th);
+    if (th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th);
   } catch (e) {}
   var c = window.FIREBASE_CONFIG;
   if (!(c && c.apiKey)) {
@@ -104,9 +118,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
       if (l && l.apiKey) window.FIREBASE_CONFIG = c = l;
     } catch (e) {}
   }
-  if (c && c.apiKey) {
+  if (c && c.apiKey && navigator.onLine !== false) {
     ["app", "auth", "firestore"].forEach(function(n) {
-      document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-' + n + '-compat.js"><\/script>');
+      var s = document.createElement("script");
+      s.src = "https://www.gstatic.com/firebasejs/10.12.2/firebase-" + n + "-compat.js";
+      s.async = false;
+      document.head.appendChild(s);
     });
   }
 })();
@@ -117,6 +134,7 @@ window.IDB = {
   open: function() {
     return new Promise(function(res) {
       try {
+        if (!window.indexedDB) return res(false);
         var r = indexedDB.open("dpawiro-kasir", 1);
         r.onupgradeneeded = function() { r.result.createObjectStore("kv"); };
         r.onsuccess = function() { IDB.db = r.result; IDB.ok = true; res(true); };
@@ -190,8 +208,7 @@ window.__boot = (async function() {
   window.__SJ = v;
 })();
     </script>
-
-    <script id="app">
+    <script>
 const OID = (() => { try { return localStorage.getItem('kasirkopi_outlet') || 'utama'; } catch (e) { return 'utama'; } })();
 const K = OID == 'utama' ? 'kasirkopi_v1' : 'kasirkopi_v1_' + OID;
 let S = null;
@@ -205,10 +222,10 @@ const DEV = (() => {
     return d;
   } catch (e) { return 'XX'; }
 })();
-try { S = JSON.parse(window.__SJ); } catch (e) {}
+try { S = window.__SJ ? JSON.parse(window.__SJ) : null; } catch (e) { S = null; }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-var SEEDED = !S || !S.ing;
+var SEEDED = !S || !Array.isArray(S.ing) || !Array.isArray(S.prod);
 if (SEEDED) {
   S = {
     ing: [
@@ -219,16 +236,20 @@ if (SEEDED) {
       { id: 'i5', n: 'Cup + tutup', u: 'pcs', st: 200, cost: 700, min: 50 }
     ],
     prod: [
-      { id: 'p1', n: 'Espresso', price: 18000, disc: 0, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i5', q: 1 }] },
-      { id: 'p2', n: 'Latte', price: 28000, disc: 0, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i2', q: 150 }, { i: 'i5', q: 1 }] },
-      { id: 'p3', n: 'Kopi Susu Gula Aren', price: 25000, disc: 10, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i2', q: 100 }, { i: 'i3', q: 20 }, { i: 'i5', q: 1 }] },
-      { id: 'p4', n: 'Es Cokelat', price: 26000, disc: 0, oh: 1500, rec: [{ i: 'i4', q: 30 }, { i: 'i2', q: 150 }, { i: 'i5', q: 1 }] }
+      { id: 'p1', n: 'Espresso', price: 18000, disc: 0, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i5', q: 1 }], vgrp: [], vrec: {} },
+      { id: 'p2', n: 'Latte', price: 28000, disc: 0, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i2', q: 150 }, { i: 'i5', q: 1 }], vgrp: ['suhu', 'gula'], vrec: {} },
+      { id: 'p3', n: 'Kopi Susu Gula Aren', price: 25000, disc: 10, oh: 1500, rec: [{ i: 'i1', q: 18 }, { i: 'i2', q: 100 }, { i: 'i3', q: 20 }, { i: 'i5', q: 1 }], vgrp: ['suhu', 'gula'], vrec: {} },
+      { id: 'p4', n: 'Es Cokelat', price: 26000, disc: 0, oh: 1500, rec: [{ i: 'i4', q: 30 }, { i: 'i2', q: 150 }, { i: 'i5', q: 1 }], vgrp: ['gula'], vrec: {} }
     ],
     bills: [], sales: [], cash: [], mov: [], cart: { items: [], disc: 0, bill: null, type: 'Dine in' }
   };
 }
 if (SEEDED && OID != 'utama') { S.ing = []; S.prod = []; }
 
+S.bills = S.bills || [];
+S.sales = S.sales || [];
+S.cash = S.cash || [];
+S.mov = S.mov || [];
 S.shop = Object.assign({
   n: "D'PAWIRO COFFEE",
   logo: '',
@@ -239,11 +260,16 @@ S.shop = Object.assign({
   tax: 0,
   f: 'Terima kasih, sampai jumpa lagi!'
 }, S.shop || {});
+S.prCfg = Object.assign({
+  width: 32,
+  autoRc: false,
+  autoTix: false
+}, S.prCfg || {});
 S.cust = S.cust || [];
 S.ev = S.ev || [];
 S.cart = S.cart || { items: [], disc: 0, bill: null, type: 'Dine in' };
 
-const APP_V = '1.9', SCHEMA = 1;
+const APP_V = '2.2', SCHEMA = 1;
 (function() {
   if (S.shop.n == 'Kopi Saya') S.shop.n = "D'PAWIRO COFFEE";
   S.shop.logo = S.shop.logo || '';
@@ -272,7 +298,7 @@ function flushNow() {
   return wr;
 }
 const lsv = () => { if (IDB.ok) { clearTimeout(lsT); lsT = setTimeout(flushNow, 400); } else lsLocal(); };
-const save = () => { lsv(); push(); };
+const save = () => { lsv(); if (typeof push === 'function') push(); };
 addEventListener('pagehide', () => { flushNow(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState == 'hidden') flushNow(); });
 
@@ -288,18 +314,45 @@ const VDEF = {
   pedas: { label: 'Level Pedas', opts: ['Pedas', 'Sedang', 'Tidak Pedas'] },
   masak: { label: 'Cara Masak', opts: ['Goreng', 'Rebus'] }
 };
+const getProdVarGroups = p => {
+  if (!p) return [];
+  const out = [];
+  (p.vgrp || []).forEach(gk => {
+    if (VDEF[gk]) out.push({ key: gk, label: VDEF[gk].label, opts: VDEF[gk].opts });
+  });
+  (p.cvars || []).forEach(cv => {
+    if (cv && cv.label && Array.isArray(cv.opts) && cv.opts.length) {
+      out.push({ key: cv.id, label: cv.label, opts: cv.opts });
+    }
+  });
+  return out;
+};
+const hasVariants = p => getProdVarGroups(p).length > 0;
 const vKey = (pid, vars) => pid + (vars && Object.keys(vars).length ? '::' + Object.entries(vars).sort().map(x => x[0] + '=' + x[1]).join('|') : '');
 const vText = vars => vars && Object.keys(vars).length ? ' (' + Object.values(vars).join(', ') + ')' : '';
 
+const varExtraPrice = (p, vars) => {
+  if (!vars || !p || !p.vprice) return 0;
+  let extra = 0;
+  Object.entries(vars).forEach(([gk, opt]) => {
+    extra += +(p.vprice[gk] && p.vprice[gk][opt]) || 0;
+  });
+  return extra;
+};
+
 const bahan = (p, vars) => {
-  let b = p.rec.reduce((a, r) => a + (ing(r.i) ? ing(r.i).cost * r.q : 0), 0);
+  if (!p) return 0;
+  let b = (p.rec || []).reduce((a, r) => a + (ing(r.i) ? ing(r.i).cost * r.q : 0), 0);
   if (vars && p.vrec) Object.entries(vars).forEach(([gk, opt]) => {
     ((p.vrec[gk] && p.vrec[gk][opt]) || []).forEach(r => { if (ing(r.i)) b += ing(r.i).cost * r.q; });
   });
-  return b;
+  return Math.max(0, b);
 };
-const hpp = (p, vars) => bahan(p, vars) + (+p.oh || 0);
-const net = (p, m) => (m && p.mp > 0 ? p.mp : p.price) * (1 - (p.disc || 0) / 100);
+const hpp = (p, vars) => bahan(p, vars) + (+(p && p.oh) || 0);
+const net = (p, m, vars) => {
+  if (!p) return 0;
+  return ((m && p.mp > 0 ? p.mp : p.price) + varExtraPrice(p, vars)) * (1 - (p.disc || 0) / 100);
+};
 const METODE = ['Tunai', 'QRIS', 'Debit', 'Transfer', 'Online'];
 const ONLINE_APPS = ['GrabFood', 'GoFood', 'ShopeeFood'];
 
@@ -312,26 +365,53 @@ function go(t) {
 }
 function toast(s) {
   const t = $('#t');
+  if (!t) return;
   t.textContent = s;
   t.style.display = 'block';
   clearTimeout(toast.h);
-  toast.h = setTimeout(() => { t.style.display = 'none'; }, 2200);
+  toast.h = setTimeout(() => { t.style.display = 'none'; }, 2400);
 }
 function mod(h) { $('#mb').innerHTML = h; $('#m').classList.add('on'); }
 function cm() { $('#m').classList.remove('on'); }
 
+function getTheme() {
+  const attr = document.documentElement.getAttribute('data-theme');
+  if (attr === 'dark' || attr === 'light') return attr;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function setTheme(mode, reopenKelola) {
+  const next = mode === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('kasirkopi_theme', next); } catch (e) {}
+  const mc = document.querySelector('meta[name="theme-color"]');
+  if (mc) mc.setAttribute('content', next === 'dark' ? '#1c0f12' : '#c8102e');
+  render();
+  if (reopenKelola) kelolaM();
+  toast(next === 'dark' ? 'Tema Gelap aktif' : 'Tema Terang aktif');
+}
+function toggleTheme(reopenKelola) {
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark', !!reopenKelola);
+}
+
 function render() {
+  const btCount = Object.keys(bt).length;
+  const isDark = getTheme() === 'dark';
+  const themeLabel = isDark ? '☀️ Terang' : '🌙 Gelap';
   $('#hd').innerHTML = tab == 'kasir'
-    ? `<b style="flex:1">${E(S.shop.n)}</b><button class="tab" onclick="outletM()">📍 ${E(outName())}</button><button class="tab on" onclick="kelolaM()">Kelola</button>`
-    : `<button class="tab on" onclick="go('kasir')">← Kasir</button><b>${{ menu: 'Menu &amp; HPP', stok: 'Stok bahan', lap: 'Laporan', pel: 'Pelanggan &amp; diskon' }[tab]}</b>`;
+    ? `<b style="flex:1">${E(S.shop.n)}</b>
+       <button class="tab bd" onclick="toggleTheme(false)" title="Ganti Tema Gelap / Terang">${themeLabel}</button>
+       <button class="tab bd" onclick="outletM()" title="Pilih / tambah outlet">📍 ${E(outName())}</button>
+       <button class="tab bd" onclick="btM()" title="Printer Bluetooth">🖨️ Printer${btCount ? ' (' + btCount + ')' : ''}</button>
+       <button class="tab bd" onclick="shopM()" title="Pengaturan Struk & Pajak">🧾 Struk</button>
+       <button class="tab on" onclick="kelolaM()">Kelola</button>`
+    : `<button class="tab on" onclick="go('kasir')">← Kasir</button><b>${{ menu: 'Menu &amp; HPP', stok: 'Stok bahan', lap: 'Laporan', pel: 'Pelanggan &amp; diskon' }[tab]}</b><span style="flex:1"></span><button class="tab bd" onclick="toggleTheme(false)" title="Ganti Tema Gelap / Terang">${themeLabel}</button>`;
   $('#v').innerHTML = { kasir: vKasir, menu: vMenu, stok: vStok, lap: vLap, pel: vPel }[tab]();
   const n = S.cart.items.reduce((a, i) => a + i.q, 0);
   $('#bar').style.display = tab == 'kasir' && n ? 'block' : 'none';
   $('#barb').textContent = n + ' item · ' + R(cartTotal());
 }
 
-/* ---------- KASIR, DINE IN / TAKE AWAY, SPLIT BILL, PEMBAYARAN ---------- */
-const sub = (items, m = memOn()) => items.reduce((a, i) => a + (prod(i.pid) ? net(prod(i.pid), m) * i.q : 0), 0);
+const sub = (items, m = memOn()) => items.reduce((a, i) => a + (prod(i.pid) ? net(prod(i.pid), m, i.vars) * i.q : 0), 0);
 const calcTotals = (st, discTotal) => {
   const afterDisc = Math.max(0, st - discTotal);
   const taxPct = +S.shop.tax || 0;
@@ -356,7 +436,7 @@ function vKasir() {
   const { taxPct, taxAmt, grand } = calcTotals(st, discTotal);
 
   return bkB() + lowB() + `<div class="two"><div><h2 style="margin-top:4px">Menu</h2><input id="qs" placeholder="Cari menu…" value="${E(q0)}" oninput="q0=this.value;render();const e=$('#qs');e.focus();e.setSelectionRange(e.value.length,e.value.length)" style="margin-bottom:8px"><div class="row" style="margin-bottom:8px">${['Semua', 'Minuman', 'Makanan', 'Biji kopi'].map(x => `<button class="btn ${kf == x ? '' : 'g'} s" onclick="kf='${x}';render()">${x}</button>`).join('')}</div><div class="grid">` +
-    S.prod.filter(p => (kf == 'Semua' || (p.k || 'Minuman') == kf) && p.n.toLowerCase().includes(q0.trim().toLowerCase())).map(p => `<button class="pr" onclick="add('${p.id}')"><b>${E(p.n)}</b>${stB(p)}${p.disc ? `<s>${R(p.price)}</s> ` : ''}<span>${R(net(p, memOn()))}</span>${p.disc ? ` <span class="ok">-${p.disc}%</span>` : ''}</button>`).join('') +
+    S.prod.filter(p => (kf == 'Semua' || (p.k || 'Minuman') == kf) && p.n.toLowerCase().includes(q0.trim().toLowerCase())).map(p => `<button class="pr" onclick="add('${p.id}')"><b>${E(p.n)}</b>${stB(p)}${p.disc ? `<s>${R(p.price)}</s> ` : ''}<span>${R(net(p, memOn()))}</span>${p.disc ? ` <span class="ok">-${p.disc}%</span>` : ''}${hasVariants(p) ? `<div><span class="badge">+ Varian</span></div>` : ''}</button>`).join('') +
     `</div></div><div id="cart"><h2 style="margin-top:4px">Pesanan${c.bill ? ` · ${E(S.bills.find(b => b.id == c.bill)?.name || '')}` : ''}</h2><div class="card">
     <label style="margin-top:0">Jenis layanan</label>
     <div class="row" style="margin-bottom:8px">
@@ -367,7 +447,8 @@ function vKasir() {
     <div class="row" style="margin-bottom:10px"><select onchange="S.cart.cust=this.value||null;save();render()"><option value="">Pelanggan umum</option>${S.cust.map(x => `<option value="${x.id}" ${c.cust == x.id ? 'selected' : ''}>${E(x.n)}</option>`).join('')}</select><button class="btn g s f0" onclick="custM()">+ Pelanggan</button></div>` +
     (c.items.length ? c.items.map(i => {
       const p = prod(i.pid), k = i.key || i.pid;
-      return `<div class="ln"><div>${E(p.n)}<span class="ok">${E(vText(i.vars))}</span><div class="mut">${R(net(p, memOn()))}</div></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${i.q}<button onclick="chg('${k}',1)">+</button></div><b>${R(net(p, memOn()) * i.q)}</b></div>`;
+      if (!p) return '';
+      return `<div class="ln"><div>${E(p.n)}<span class="ok">${E(vText(i.vars))}</span><div class="mut">${R(net(p, memOn(), i.vars))}</div></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${i.q}<button onclick="chg('${k}',1)">+</button></div><b>${R(net(p, memOn(), i.vars) * i.q)}</b></div>`;
     }).join('') +
       `<div class="ln"><span>Subtotal</span><span>${R(st)}</span></div>
       ${a.pct ? `<div class="ln"><span>${E(a.l)} (${a.pct}%)</span><span>-${R(Math.round(st * a.pct / 100))}</span></div>` : ''}
@@ -375,7 +456,7 @@ function vKasir() {
       ${taxPct > 0 ? `<div class="ln"><span>Pajak / PB1 (${taxPct}%)</span><span>+${R(taxAmt)}</span></div>` : ''}
       <div class="row sp" style="padding:10px 0"><span>Total (${E(ty())})</span><span class="tot" style="text-align:right">${R(grand)}</span></div>
       <div class="row" style="margin-bottom:8px"><button class="btn g" onclick="saveBillM()">Simpan bill</button><button class="btn g" onclick="splitM()">Split bill</button></div>
-      <button class="btn g" style="width:100%;margin-bottom:8px" onclick="tixM()">Cetak pesanan Bar / Dapur</button>
+      <button class="btn g" style="width:100%;margin-bottom:8px" onclick="tixM()">🖨️ Cetak pesanan Bar / Dapur</button>
       <div class="row"><button class="btn d" onclick="clearCart()">Kosongkan</button><button class="btn" onclick="payM(S.cart.items, discTotal, ()=>{S.cart={items:[],disc:0,bill:null,type:ty()}})">Bayar</button></div>`
       : `<div class="mut">Ketuk menu untuk menambah pesanan (${E(ty())}).</div>`) +
     `</div><button class="btn g" style="width:100%" onclick="billsM()">Bill tersimpan (${S.bills.length})</button></div></div>`;
@@ -387,7 +468,7 @@ const bkB = () => {
   try { l = +localStorage.getItem('kasirkopi_lastbackup') || 0; } catch (e) {}
   return Date.now() - l > 864e5 ? `<div class="card row sp" style="margin:0 0 10px"><div><b class="warn">Data belum di-backup${l ? ' sejak ' + dts({ t: l }) : ''}</b><div class="mut">Data hanya ada di perangkat ini. Backup agar aman jika HP rusak atau browser dibersihkan.</div></div><button class="btn s f0" onclick="backup();render()">Backup sekarang</button></div>` : '';
 };
-const left = p => p.rec.length ? Math.min(...p.rec.map(r => { const g = ing(r.i); return g && r.q > 0 ? Math.floor(Math.max(0, g.st) / r.q) : Infinity; })) : Infinity;
+const left = p => p && p.rec && p.rec.length ? Math.min(...p.rec.map(r => { const g = ing(r.i); return g && r.q > 0 ? Math.floor(Math.max(0, g.st) / r.q) : Infinity; })) : Infinity;
 const stB = p => { const l = left(p); return l === Infinity ? '' : l <= 0 ? '<span class="bad mut">Stok habis</span> ' : l <= 5 ? `<span class="warn mut">Sisa ${l}</span> ` : ''; };
 const lowB = () => {
   const L = S.ing.filter(g => g.st <= g.min), t = new Date();
@@ -396,25 +477,23 @@ const lowB = () => {
   return `<div class="card row sp" style="margin:0 0 10px"><div><div class="mut">Hari ini · ${E(outName())}</div><b>${R(td.reduce((a, s) => a + s.total, 0))}</b> · ${td.length} transaksi</div>${L.length ? `<button class="btn g s f0 warn" onclick="go('stok')">⚠ ${L.length} bahan menipis</button>` : ''}</div>`;
 };
 
-function togVGrp(gk, on) {
-  edSync();
-  ed.vgrp = ed.vgrp || [];
-  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
-  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
-  edR();
-}
 function renderVarModal() {
   const { pid, sel } = window._vsel;
   const p = prod(pid);
-  let h = '<h2 style="margin-top:0">' + E(p.n) + '</h2><div class="mut">Pilih varian menu:</div>';
-  p.vgrp.forEach(gk => {
-    const g = VDEF[gk];
-    if (!g) return;
-    h += '<label>' + g.label + '</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">' +
-      g.opts.map(o => '<button class="btn ' + (sel[gk] == o ? '' : 'g') + ' s" onclick="window._vsel.sel[\'' + gk + '\']=\'' + o + '\';renderVarModal()">' + o + '</button>').join('') +
-      '</div>';
+  if (!p) return cm();
+  const groups = getProdVarGroups(p);
+  const curPrice = net(p, memOn(), sel);
+  let h = `<h2 style="margin-top:0">${E(p.n)}</h2><div class="mut">Pilih varian menu · Harga: <b>${R(curPrice)}</b></div>`;
+  groups.forEach(g => {
+    h += `<label>${E(g.label)}</label><div class="row" style="flex-wrap:wrap;margin-bottom:6px">` +
+      g.opts.map(o => {
+        const ep = +(p.vprice && p.vprice[g.key] && p.vprice[g.key][o]) || 0;
+        const lbl = E(o) + (ep ? ` (${ep > 0 ? '+' : ''}${R(ep)})` : '');
+        return `<button class="btn ${sel[g.key] == o ? '' : 'g'} s" onclick="window._vsel.sel['${g.key}']=${JSON.stringify(o)};renderVarModal()">${lbl}</button>`;
+      }).join('') +
+      `</div>`;
   });
-  h += '<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah ke pesanan</button></div>';
+  h += `<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah (${R(curPrice)})</button></div>`;
   mod(h);
 }
 function confirmVarAdd() {
@@ -429,9 +508,11 @@ function confirmVarAdd() {
 
 function add(id) {
   const p = prod(id);
-  if (p && p.vgrp && p.vgrp.length) {
+  if (!p) return;
+  const groups = getProdVarGroups(p);
+  if (groups.length) {
     const sel = {};
-    p.vgrp.forEach(gk => { if (VDEF[gk]) sel[gk] = VDEF[gk].opts[0]; });
+    groups.forEach(g => { sel[g.key] = g.opts[0]; });
     window._vsel = { pid: id, sel };
     return renderVarModal();
   }
@@ -470,6 +551,7 @@ function billsM() {
 function loadBill(id) {
   if (S.cart.items.length) return toast('Simpan atau kosongkan pesanan saat ini dulu');
   const b = S.bills.find(x => x.id == id);
+  if (!b) return;
   S.cart = { items: JSON.parse(JSON.stringify(b.items)), disc: b.disc, bill: id, cust: b.cust || null, type: b.type || 'Dine in', note: b.note || b.name };
   save(); cm(); render();
 }
@@ -479,7 +561,6 @@ function delBill(id) {
   save(); billsM(); render();
 }
 
-/* split bill */
 function splitM() {
   if (!S.cart.items.length) return;
   sp = {};
@@ -493,6 +574,7 @@ function splitR() {
   mod(`<h2 style="margin-top:0">Split bill (${E(ty())})</h2><div class="mut">Pilih item yang dibayar sekarang oleh pelanggan ini. Sisanya tetap di pesanan.</div>` +
     S.cart.items.map(i => {
       const p = prod(i.pid), k = i.key || i.pid, v = sp[k] || 0;
+      if (!p) return '';
       return `<div class="ln"><span>${E(p.n + vText(i.vars))} <span class="mut">(maks ${i.q})</span></span><div class="qty"><button onclick="sp['${k}']=Math.max(0,(sp['${k}']||0)-1);splitR()">−</button>${v}<button onclick="sp['${k}']=Math.min(${i.q},(sp['${k}']||0)+1);splitR()">+</button></div></div>`;
     }).join('') +
     `<div class="ln"><span>Subtotal bagian ini</span><span>${R(s)}</span></div>
@@ -522,7 +604,6 @@ function splitPay() {
   });
 }
 
-/* pembayaran dengan pilihan Dine In / Take Away, opsi Online (Grab/Gojek), & input jumlah uang */
 let pm = {};
 function payM(items, disc, done) {
   const st = sub(items);
@@ -586,10 +667,12 @@ const cb = () => {
 };
 function finish() {
   if (pm.m == 'Tunai' && (+pm.cash || 0) < pm.tot) return toast('Jumlah uang dibayar kurang');
+  const rawItems = JSON.parse(JSON.stringify(pm.items));
   const its = pm.items.map(i => {
     const p = prod(i.pid);
-    return { pid: p.id, n: p.n + vText(i.vars), q: i.q, price: net(p, memOn()), k: p.k || 'Minuman', hpp: hpp(p, i.vars), bahan: bahan(p, i.vars), vars: i.vars || null };
-  });
+    if (!p) return null;
+    return { pid: p.id, n: p.n + vText(i.vars), q: i.q, price: net(p, memOn(), i.vars), k: p.k || 'Minuman', hpp: hpp(p, i.vars), bahan: bahan(p, i.vars), vars: i.vars || null };
+  }).filter(Boolean);
   const chTag = pm.m == 'Online' && (pm.onlineCh || '').trim() ? ` [${(pm.onlineCh || '').trim()}]` : '';
   const mergedNote = ((pm.note || '').trim() + chTag).trim();
   const s = {
@@ -603,7 +686,8 @@ function finish() {
   const mvm = {};
   pm.items.forEach(i => {
     const p = prod(i.pid);
-    p.rec.forEach(r => { const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; } });
+    if (!p) return;
+    (p.rec || []).forEach(r => { const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; } });
     if (i.vars && p.vrec) Object.entries(i.vars).forEach(([gk, opt]) => {
       ((p.vrec[gk] && p.vrec[gk][opt]) || []).forEach(r => { const g = ing(r.i); if (g) { g.st -= r.q * i.q; mvm[g.id] = (mvm[g.id] || 0) - r.q * i.q; } });
     });
@@ -613,30 +697,31 @@ function finish() {
   const done = pm.done;
   done();
   save(); render(); rcM(s.id, true);
+  if (S.prCfg && S.prCfg.autoRc && (bt.Struk || bt.Bar)) {
+    setTimeout(() => rcBt(s.id), 250);
+  }
+  if (S.prCfg && S.prCfg.autoTix) {
+    const g = grp(rawItems);
+    Object.keys(g).forEach((area, idx) => {
+      if (bt[area]) setTimeout(() => tixBtDirect(area, mergedNote, g[area]), 600 + idx * 450);
+    });
+  }
 }
 
-/* ---------- KELOLA, TEMA, STRUK, PDF ---------- */
-function toggleTheme() {
-  const cur = document.documentElement.getAttribute('data-theme');
-  const nxt = cur == 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', nxt);
-  try { localStorage.setItem('kasirkopi_theme', nxt); } catch (e) {}
-  kelolaM();
-}
 function kelolaM() {
   if (pinOn() && !unlocked) return pinM('kelola');
-  const isDark = document.documentElement.getAttribute('data-theme') == 'dark';
+  const isDark = getTheme() === 'dark';
   mod(`<h2 style="margin-top:0">Kelola</h2><div class="pay" style="grid-template-columns:1fr">` +
-    [['menu', 'Menu &amp; HPP'], ['stok', 'Stok bahan'], ['pel', 'Pelanggan &amp; diskon'], ['lap', 'Laporan']].map(([t, l]) => `<button class="btn g" onclick="cm();go('${t}')">${l}</button>`).join('') +
-    `<button class="btn g" onclick="shopM()">Pengaturan struk &amp; pajak</button>
-    <button class="btn g" onclick="btM()">Printer Bluetooth (Bar / Dapur)</button>
-    <button class="btn g" onclick="toggleTheme()">Tampilan: ${isDark ? 'Mode Gelap 🌙' : 'Mode Terang ☀️'}</button>
+    [['menu', 'Menu, Varian &amp; HPP'], ['stok', 'Stok bahan'], ['pel', 'Pelanggan &amp; diskon'], ['lap', 'Laporan']].map(([t, l]) => `<button class="btn g" onclick="cm();go('${t}')">${l}</button>`).join('') +
+    `<button class="btn" onclick="toggleTheme(true)">Tema saat ini: ${isDark ? 'Gelap 🌙 (Ubah ke Terang ☀️)' : 'Terang ☀️ (Ubah ke Gelap 🌙)'}</button>
+    <button class="btn g" onclick="shopM()">🧾 Pengaturan struk &amp; pajak</button>
+    <button class="btn g" onclick="btM()">🖨️ Printer Bluetooth (Bar / Dapur / Struk)</button>
     <button class="btn g" onclick="dbM()">Sambungkan database (Firebase)</button>
     <button class="btn g" onclick="syncM()">Sinkron antar perangkat</button>
-    <button class="btn g" onclick="outletM()">Outlet (${E(outName())})</button>
+    <button class="btn g" onclick="outletM()">📍 Outlet (${E(outName())})</button>
     <button class="btn g" onclick="pinSetM()">Atur PIN pemilik</button>
     <button class="btn g" onclick="backup()">Backup data (JSON)</button>
-    ${FB && FB.user ? `<button class="btn g" onclick="logout()">Keluar (${E(FB.user.email)})</button>` : ''}
+    ${typeof FB !== 'undefined' && FB && FB.user ? `<button class="btn g" onclick="logout()">Keluar (${E(FB.user.email)})</button>` : ''}
     <div class="mut" style="text-align:center">Versi ${APP_V}</div>
     <button class="btn g" onclick="restoreM()">Pulihkan data</button></div>
     <button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
@@ -682,20 +767,42 @@ function shopLogoPick(inp) {
   };
   r.readAsDataURL(f);
 }
+function shopPreviewHtml(d) {
+  return `<div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#fff;color:#000;border:1px dashed #999;border-radius:8px;padding:10px;margin-top:8px">
+    <div style="text-align:center">
+      ${d.logo ? `<img src="${d.logo}" alt="Logo" style="max-height:48px;max-width:120px;object-fit:contain;margin:0 auto 4px;display:block">` : ''}
+      <b>${E(d.n || "D'PAWIRO COFFEE")}</b>
+      ${d.a ? `<div>${E(d.a)}</div>` : ''}
+      ${d.tel ? `<div>Telp: ${E(d.tel)}</div>` : ''}
+      ${d.ig ? `<div>IG: ${E(d.ig)}</div>` : ''}
+      ${d.tt ? `<div>TikTok: ${E(d.tt)}</div>` : ''}
+    </div>
+    <div style="border-top:1px dashed #999;margin:6px 0;padding-top:4px;display:flex;justify-content:space-between"><span>No. 261216-UTXX-001</span><span>Dine in</span></div>
+    <div style="display:flex;justify-content:space-between"><span>1x Kopi Susu Gula Aren</span><span>Rp22.500</span></div>
+    ${d.tax > 0 ? `<div style="display:flex;justify-content:space-between"><span>Pajak (${d.tax}%)</span><span>+Rp${Math.round(22500 * d.tax / 100).toLocaleString('id-ID')}</span></div>` : ''}
+    <div style="border-top:1px dashed #999;margin-top:4px;padding-top:4px;display:flex;justify-content:space-between"><b>TOTAL</b><b>Rp${(22500 + Math.round(22500 * d.tax / 100)).toLocaleString('id-ID')}</b></div>
+    <div style="text-align:center;margin-top:8px">${E(d.f || '')}</div>
+  </div>`;
+}
 function shopR() {
   const d = _shopDraft;
-  mod(`<h2 style="margin-top:0">Pengaturan struk &amp; pajak</h2>
+  mod(`<h2 style="margin-top:0">🧾 Pengaturan struk &amp; pajak</h2>
 <label>Logo coffeeshop</label>
 <div class="row" style="margin-bottom:6px"><input id="slogo" type="file" accept="image/*" onchange="shopLogoPick(this)">${d.logo ? `<button class="btn d s f0" onclick="shopSyncDraft();_shopDraft.logo='';shopR()">Hapus logo</button>` : ''}</div>
-${d.logo ? `<div style="text-align:center;margin:8px 0"><img src="${d.logo}" alt="Logo" style="max-height:64px;max-width:160px;object-fit:contain;border:1px solid var(--ln);border-radius:8px;padding:4px;background:#fff"></div>` : `<div class="mut">Belum ada logo dipilih.</div>`}
-<label>Nama coffeeshop</label><input id="sn" value="${E(d.n)}">
-<label>Alamat</label><input id="sa" value="${E(d.a)}">
-<label>Nomor telepon</label><input id="stel" type="tel" value="${E(d.tel)}" placeholder="08xxxxxxxxxx">
-<label>Alamat IG</label><input id="sig" value="${E(d.ig)}" placeholder="@dpawiro.coffee">
-<label>Alamat TikTok</label><input id="stt" value="${E(d.tt)}" placeholder="@dpawiro.coffee">
-<label>Pajak / PB1 (%, isi 0 jika tanpa pajak)</label><input id="stax" type="number" min="0" max="100" step="0.5" value="${d.tax || 0}">
-<label>Pesan di bawah struk</label><input id="sf" value="${E(d.f)}">
-<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="saveShop()">Simpan</button></div>`);
+<label>Nama coffeeshop</label><input id="sn" value="${E(d.n)}" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)">
+<label>Alamat</label><input id="sa" value="${E(d.a)}" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)">
+<div class="row">
+  <div><label>Nomor telepon</label><input id="stel" type="tel" value="${E(d.tel)}" placeholder="08xxxxxxxxxx" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)"></div>
+  <div><label>Pajak / PB1 (%)</label><input id="stax" type="number" min="0" max="100" step="0.5" value="${d.tax || 0}" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)"></div>
+</div>
+<div class="row">
+  <div><label>Alamat Instagram</label><input id="sig" value="${E(d.ig)}" placeholder="@dpawiro.coffee" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)"></div>
+  <div><label>Alamat TikTok</label><input id="stt" value="${E(d.tt)}" placeholder="@dpawiro.coffee" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)"></div>
+</div>
+<label>Pesan di bawah struk</label><input id="sf" value="${E(d.f)}" oninput="shopSyncDraft();$('#sprev').innerHTML=shopPreviewHtml(_shopDraft)">
+<label>Pratinjau tampilan struk</label>
+<div id="sprev">${shopPreviewHtml(d)}</div>
+<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="saveShop()">Simpan pengaturan</button></div>`);
 }
 function saveShop() {
   shopSyncDraft();
@@ -709,7 +816,7 @@ function saveShop() {
     tax: _shopDraft.tax || 0,
     f: _shopDraft.f.trim()
   });
-  save(); pushShop(); cm(); render(); toast('Pengaturan struk tersimpan');
+  save(); if (typeof pushShop === 'function') pushShop(); cm(); render(); toast('Pengaturan struk tersimpan');
 }
 
 const pad = s => s.no2 || String(s.no || '').padStart(4, '0');
@@ -736,7 +843,7 @@ function rcHtml(s) {
 function rcM(id, nw) {
   const s = S.sales.find(x => x.id == id);
   if (!s) return;
-  mod(`<h2 class="np" style="margin-top:0">${nw ? 'Pembayaran berhasil' : 'Struk'}</h2>` + (s.void ? `<div class="bad np"><b>DIBATALKAN</b> · ${E(s.void.r)}</div>` : '') + rcHtml(s) + `<div class="np"><button class="btn" style="width:100%;margin-top:14px" onclick="rcPdf('${id}')">Unduh struk (PDF)</button><button class="btn g" style="width:100%;margin-top:8px" onclick="rcBt('${id}')">Cetak struk (Bluetooth)</button><button class="btn g" style="width:100%;margin-top:8px" onclick="cm()">${nw ? 'Selesai' : 'Tutup'}</button>${nw || s.void ? '' : `<button class="btn d" style="width:100%;margin-top:8px" onclick="voidM('${id}')">Batalkan transaksi</button>`}</div>`);
+  mod(`<h2 class="np" style="margin-top:0">${nw ? 'Pembayaran berhasil' : 'Struk'}</h2>` + (s.void ? `<div class="bad np"><b>DIBATALKAN</b> · ${E(s.void.r)}</div>` : '') + rcHtml(s) + `<div class="np"><button class="btn" style="width:100%;margin-top:14px" onclick="rcBt('${id}')">🖨️ Cetak struk (Bluetooth)</button><div class="row" style="margin-top:8px"><button class="btn g" onclick="rcPdf('${id}')">Unduh PDF</button><button class="btn g" onclick="window.print()">Print Browser</button></div><button class="btn g" style="width:100%;margin-top:8px" onclick="cm()">${nw ? 'Selesai' : 'Tutup'}</button>${nw || s.void ? '' : `<button class="btn d" style="width:100%;margin-top:8px" onclick="voidM('${id}')">Batalkan transaksi</button>`}</div>`);
 }
 
 function voidM(id) {
@@ -753,10 +860,10 @@ function doVoid(id) {
   } else {
     s.items.forEach(i => {
       const p = prod(i.pid);
-      if (p) p.rec.forEach(x => { const g = ing(x.i); if (g) { g.st += x.q * i.q; S.mov.push({ t: Date.now(), i: g.id, q: x.q * i.q }); } });
+      if (p) (p.rec || []).forEach(x => { const g = ing(x.i); if (g) { g.st += x.q * i.q; S.mov.push({ t: Date.now(), i: g.id, q: x.q * i.q }); } });
     });
   }
-  s.void = { r, t: Date.now(), by: (FB && FB.user && FB.user.email) || '' };
+  s.void = { r, t: Date.now(), by: (typeof FB !== 'undefined' && FB && FB.user && FB.user.email) || '' };
   save(); cm(); render(); toast('Transaksi dibatalkan');
 }
 const voidH = () => {
@@ -830,21 +937,23 @@ function drawRc(doc, s) {
   return y;
 }
 function rcPdf(id) {
-  const s = S.sales.find(x => x.id == id), J = window.jspdf.jsPDF;
+  const s = S.sales.find(x => x.id == id), J = window.jspdf && window.jspdf.jsPDF;
+  if (!s || !J) return toast('PDF belum siap');
   const y = drawRc(new J({ unit: 'mm', format: [80, 600] }), s);
   const doc = new J({ unit: 'mm', format: [80, y + 6] });
   drawRc(doc, s);
   dl('struk-' + (pad(s) || s.id) + '.pdf', doc.output('blob'));
 }
 
-/* ---------- LAPORAN & PDF TERPISAH TIAP KATEGORI ---------- */
 let rf = '', rt = '', lapFilterM = 'Semua', lapFilterT = 'Semua';
 const perLab = () => ({ today: 'Hari ini', yest: 'Kemarin', '7': '7 hari terakhir', '30': '30 hari terakhir', all: 'Semua waktu', custom: 'Rentang ' + (rf || 'awal') + ' s/d ' + (rt || 'sekarang') }[per]);
 function since() { const d = new Date(); d.setHours(0, 0, 0, 0); return { today: +d, yest: +d - 864e5, '7': +d - 6 * 864e5, '30': +d - 29 * 864e5, all: 0, custom: rf ? +new Date(rf + 'T00:00:00') : 0 }[per]; }
 function until() { const d = new Date(); d.setHours(0, 0, 0, 0); return per == 'yest' ? +d : per == 'custom' && rt ? +new Date(rt + 'T00:00:00') + 864e5 : Infinity; }
 
 function newRepDoc(title) {
-  const J = window.jspdf.jsPDF, doc = new J({ unit: 'mm', format: 'a4' });
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if (!J) throw new Error('jsPDF tidak tersedia');
+  const doc = new J({ unit: 'mm', format: 'a4' });
   let y = 18;
   const chk = () => { if (y > 280) { doc.addPage(); y = 18; } };
   const H = t => { y += 3; chk(); doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(t, 15, y); y += 7; doc.setFontSize(10); };
@@ -1056,7 +1165,6 @@ function resetM() {
   mod(`<h2 style="margin-top:0">Reset semua data?</h2><div class="mut">Semua menu, stok, bill, dan transaksi di outlet ini akan kembali ke data contoh. Tindakan ini tidak bisa dibatalkan.</div><div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn d" onclick="NOSAVE=true;clearTimeout(lsT);stDel(K).then(()=>location.reload())">Reset data</button></div>`);
 }
 
-/* ---------- LAPORAN ITEM PER KATEGORI ---------- */
 var rk = 'Semua';
 const KATS = ['Minuman', 'Makanan', 'Biji kopi'];
 function itemGroups(sl) {
@@ -1073,7 +1181,9 @@ function itemH(sl) {
     (G.length > 1 ? `<tr><td><b>Total</b></td>${b(all.q)}${b(R(all.r))}${b(R(all.r - all.c))}</tr>` : '') + `</table></div><div class="mut" style="margin-bottom:8px">Omzet per item sebelum diskon pesanan.</div><button class="btn g" onclick="itemPdf()">Unduh laporan item (PDF)</button>`;
 }
 function itemPdf() {
-  const { sl } = rep(), G = itemGroups(sl), J = window.jspdf.jsPDF, doc = new J({ unit: 'mm', format: 'a4' });
+  const { sl } = rep(), G = itemGroups(sl), J = window.jspdf && window.jspdf.jsPDF;
+  if (!J) return toast('PDF belum siap');
+  const doc = new J({ unit: 'mm', format: 'a4' });
   let y = 18;
   const L = (a, q, r, l, bd) => { if (y > 280) { doc.addPage(); y = 18; } doc.setFont('helvetica', bd ? 'bold' : 'normal'); doc.text(String(a).slice(0, 44), 15, y); doc.text(String(q), 115, y, { align: 'right' }); doc.text(String(r), 155, y, { align: 'right' }); doc.text(String(l), 195, y, { align: 'right' }); y += 5.5; };
   doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(S.shop.n + ' (' + outName() + ')', 15, y); y += 7;
@@ -1084,7 +1194,6 @@ function itemPdf() {
   dl('laporan-item-' + OID + '-' + per + '-' + new Date().toISOString().slice(0, 10) + '.pdf', doc.output('blob'));
 }
 
-/* ---------- PELANGGAN & DISKON ---------- */
 const ty = () => S.cart.type || 'Dine in', memOn = () => !!S.cart.cust, custOf = id => S.cust.find(c => c.id == id);
 function autoD() { const c = custOf(S.cart.cust), ev = S.ev.filter(e => e.on).sort((a, b) => b.pct - a.pct)[0], a = c && c.disc > 0 ? { pct: c.disc, l: 'Pelanggan ' + c.n } : null, b = ev ? { pct: ev.pct, l: 'Event ' + ev.n } : null; return a && b ? (a.pct >= b.pct ? a : b) : (a || b || { pct: 0, l: '' }); }
 const sd = (s, all) => (all ? Math.round((S.cart.disc || 0) * s / all) : 0) + Math.round(s * autoD().pct / 100);
@@ -1099,18 +1208,17 @@ function saveEv(id) { const n = $('#vn').value.trim(), p = Math.min(100, +$('#vp
 function evTog(id) { const e = S.ev.find(x => x.id == id); e.on = !e.on; save(); render(); }
 function delEv(id) { S.ev = S.ev.filter(e => e.id != id); save(); cm(); render(); }
 
-/* ---------- MARGIN, TIKET AREA, MENU & HPP ---------- */
 const mg = (p, h) => p > 0 ? (p - h) / p * 100 : 0, mgv = (p, h) => Math.round(mg(p, h) * 10) / 10;
 const kd = c => c.type == 'out' ? (c.kind || (c.cat == 'Pembelian stok' ? 'bahan' : 'ops')) : 'in';
-function edLive() { edSync(); const h = hpp(ed), n = ed.price * (1 - ed.disc / 100); $('#sh').textContent = R(h); $('#sd').textContent = R(n); $('#sg').textContent = N(mg(n, h)) + '%'; if (document.activeElement !== $('#em')) $('#em').value = mgv(ed.price, h); }
-function setMargin(m) { edSync(); const h = hpp(ed); m = Math.max(0, Math.min(+m || 0, 95)); ed.price = Math.ceil(h / (1 - m / 100) / 500) * 500; $('#ep').value = ed.price; edLive(); $('#em').value = mgv(ed.price, h); }
-function grp(items) { const g = {}; items.forEach(i => { const p = prod(i.pid), a = p.st || 'Bar'; if (a == 'Retail') return; (g[a] = g[a] || []).push({ n: p.n + vText(i.vars), q: i.q }); }); return g; }
+function edLive() { if (!ed) return; edSync(); const h = hpp(ed), n = ed.price * (1 - ed.disc / 100); $('#sh').textContent = R(h); $('#sd').textContent = R(n); $('#sg').textContent = N(mg(n, h)) + '%'; if (document.activeElement !== $('#em')) $('#em').value = mgv(ed.price, h); }
+function setMargin(m) { if (!ed) return; edSync(); const h = hpp(ed); m = Math.max(0, Math.min(+m || 0, 95)); ed.price = Math.ceil(h / (1 - m / 100) / 500) * 500; $('#ep').value = ed.price; edLive(); $('#em').value = mgv(ed.price, h); }
+function grp(items) { const g = {}; items.forEach(i => { const p = prod(i.pid), a = (p && p.st) || 'Bar'; if (!p || a == 'Retail') return; (g[a] = g[a] || []).push({ n: p.n + vText(i.vars), q: i.q }); }); return g; }
 function tixM() {
   const c = S.cart;
   if (!c.items.length) return;
   const b = S.bills.find(x => x.id == c.bill), g = grp(c.items);
   if (!Object.keys(g).length) return toast('Tidak ada item untuk Bar / Dapur');
-  mod(`<h2 style="margin-top:0">Cetak pesanan (${E(ty())})</h2><label>Meja / nama pelanggan</label><input id="tmj" value="${E(S.cart.note || (b ? b.name : ''))}" placeholder="Meja 3">` + Object.keys(g).map(a => `<div class="card" style="margin:12px 0 0"><b>Area ${a}</b>${g[a].map(i => `<div class="ln"><span>${i.q}x ${E(i.n)}</span></div>`).join('')}<button class="btn" style="width:100%;margin-top:8px" onclick="tixPdf('${a}')">Unduh tiket ${a} (PDF)</button><button class="btn g" style="width:100%;margin-top:8px" onclick="tixBt('${a}')">Cetak ke printer ${a} (Bluetooth)</button></div>`).join('') + `<button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
+  mod(`<h2 style="margin-top:0">🖨️ Cetak pesanan (${E(ty())})</h2><label>Meja / nama pelanggan</label><input id="tmj" value="${E(S.cart.note || (b ? b.name : ''))}" placeholder="Meja 3">` + Object.keys(g).map(a => `<div class="card" style="margin:12px 0 0"><b>Area ${a}</b>${g[a].map(i => `<div class="ln"><span>${i.q}x ${E(i.n)}</span></div>`).join('')}<button class="btn" style="width:100%;margin-top:8px" onclick="tixBt('${a}')">🖨️ Cetak ke printer ${a} (Bluetooth)</button><button class="btn g" style="width:100%;margin-top:8px" onclick="tixPdf('${a}')">Unduh tiket ${a} (PDF)</button></div>`).join('') + `<button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
 }
 function drawTix(doc, a, mj, its) {
   let y = 8;
@@ -1124,7 +1232,8 @@ function drawTix(doc, a, mj, its) {
   y += 1; doc.line(5, y, 75, y); return y + 2;
 }
 function tixPdf(a) {
-  const mj = $('#tmj').value.trim(), its = grp(S.cart.items)[a], J = window.jspdf.jsPDF;
+  const mj = $('#tmj').value.trim(), its = grp(S.cart.items)[a], J = window.jspdf && window.jspdf.jsPDF;
+  if (!its || !J) return toast('Tiket PDF belum siap');
   const y = drawTix(new J({ unit: 'mm', format: [80, 600] }), a, mj, its);
   const doc = new J({ unit: 'mm', format: [80, y + 4] });
   drawTix(doc, a, mj, its);
@@ -1132,64 +1241,120 @@ function tixPdf(a) {
 }
 
 function vMenu() {
-  return `<div class="row sp"><h2>Menu &amp; HPP</h2><button class="btn f0" onclick="editP()">Tambah menu</button></div>
-<div class="mut" style="margin-bottom:8px">HPP = biaya bahan resep + overcost per porsi (biaya tambahan yang Anda isi manual: kemasan, listrik, tenaga kerja, dll). Stok bahan terpotong otomatis saat transaksi.</div><div class="card tw"><table><tr><th>Menu</th><th>Kategori · Area</th><th class="n">Bahan</th><th class="n">Overcost</th><th class="n">HPP</th><th class="n">Harga jual</th><th class="n">Diskon</th><th class="n">Harga diskon</th><th class="n">Margin</th><th></th></tr>` +
-    S.prod.map(p => { const h = hpp(p), m = net(p) - h; return `<tr><td>${E(p.n)}</td><td>${p.k || 'Minuman'} · ${p.st || 'Bar'}</td><td class="n">${R(bahan(p))}</td><td class="n">${R(p.oh)}</td><td class="n">${R(h)}</td><td class="n">${R(p.price)}${p.mp ? `<div class="mut">Pelanggan ${R(p.mp)}</div>` : ''}</td><td class="n">${p.disc || 0}%</td><td class="n">${R(net(p))}</td><td class="n ${m < 0 ? 'bad' : 'ok'}">${R(m)} (${net(p) ? N(m / net(p) * 100) : 0}%)</td><td><button class="btn g s" onclick="editP('${p.id}')">Ubah</button></td></tr>`; }).join('') + `</table></div>`;
+  return `<div class="row sp"><h2>Menu, Varian &amp; HPP</h2><button class="btn f0" onclick="editP()">Tambah menu</button></div>
+<div class="mut" style="margin-bottom:8px">HPP = biaya bahan resep + overcost per porsi. Klik <b>Ubah</b> pada menu untuk mengatur opsi varian (Suhu, Level Gula, Pedas, Cara Masak, atau varian custom beserta selisih harga &amp; resepnya).</div><div class="card tw"><table><tr><th>Menu</th><th>Kategori · Area · Varian</th><th class="n">Bahan</th><th class="n">Overcost</th><th class="n">HPP</th><th class="n">Harga jual</th><th class="n">Diskon</th><th class="n">Harga diskon</th><th class="n">Margin</th><th></th></tr>` +
+    S.prod.map(p => {
+      const h = hpp(p), m = net(p) - h;
+      const vList = getProdVarGroups(p).map(g => g.label).join(', ');
+      return `<tr><td>${E(p.n)}</td><td>${p.k || 'Minuman'} · ${p.st || 'Bar'}${vList ? `<div class="ok mut">Varian: ${E(vList)}</div>` : ''}</td><td class="n">${R(bahan(p))}</td><td class="n">${R(p.oh)}</td><td class="n">${R(h)}</td><td class="n">${R(p.price)}${p.mp ? `<div class="mut">Pelanggan ${R(p.mp)}</div>` : ''}</td><td class="n">${p.disc || 0}%</td><td class="n">${R(net(p))}</td><td class="n ${m < 0 ? 'bad' : 'ok'}">${R(m)} (${net(p) ? N(m / net(p) * 100) : 0}%)</td><td><button class="btn g s" onclick="editP('${p.id}')">Ubah</button></td></tr>`;
+    }).join('') + `</table></div>`;
+}
+function togVGrp(gk, on) {
+  if (!ed) return;
+  edSync();
+  ed.vgrp = ed.vgrp || [];
+  if (on && !ed.vgrp.includes(gk)) ed.vgrp.push(gk);
+  if (!on) ed.vgrp = ed.vgrp.filter(x => x !== gk);
+  edR();
+}
+function addCustomVar() {
+  if (!ed) return;
+  edSync();
+  const lbl = ($('#cvlbl') && $('#cvlbl').value.trim()) || '';
+  const rawOpts = ($('#cvopts') && $('#cvopts').value) || '';
+  const opts = rawOpts.split(',').map(s => s.trim()).filter(Boolean);
+  if (!lbl || opts.length < 1) return toast('Isi nama varian dan minimal 1 pilihan (pisahkan dengan koma)');
+  ed.cvars = ed.cvars || [];
+  ed.cvars.push({ id: 'cv_' + uid(), label: lbl, opts });
+  edR();
+}
+function delCustomVar(cid) {
+  if (!ed) return;
+  edSync();
+  ed.cvars = (ed.cvars || []).filter(c => c.id !== cid);
+  if (ed.vrec) delete ed.vrec[cid];
+  if (ed.vprice) delete ed.vprice[cid];
+  edR();
 }
 function editP(id) {
-  ed = id ? JSON.parse(JSON.stringify(prod(id))) : { id: null, n: '', st: 'Bar', price: 0, disc: 0, oh: 0, rec: [], vgrp: [], vrec: {} };
-  ed.vgrp = ed.vgrp || []; ed.vrec = ed.vrec || {};
+  const found = id ? prod(id) : null;
+  ed = found ? JSON.parse(JSON.stringify(found)) : { id: null, n: '', st: 'Bar', price: 0, disc: 0, oh: 0, rec: [], vgrp: [], cvars: [], vrec: {}, vprice: {} };
+  ed.vgrp = ed.vgrp || []; ed.cvars = ed.cvars || []; ed.vrec = ed.vrec || {}; ed.vprice = ed.vprice || {};
   edR();
 }
 function edSync() {
-  if (!$('#en')) return;
+  if (!ed || !$('#en')) return;
   ed.n = $('#en').value; ed.st = $('#es').value; ed.k = $('#ek').value;
   ed.mp = +$('#emp').value || 0; ed.price = +$('#ep').value || 0; ed.disc = +$('#ed').value || 0; ed.oh = +$('#eo').value || 0;
-  ed.rec.forEach((r, k) => { r.i = $('#ri' + k).value; r.q = +$('#rq' + k).value || 0; });
+  ed.rec.forEach((r, k) => { if ($('#ri' + k)) r.i = $('#ri' + k).value; if ($('#rq' + k)) r.q = +$('#rq' + k).value || 0; });
 }
 function edR() {
+  if (!ed) return;
   const h = hpp(ed);
-  ed.vgrp = ed.vgrp || []; ed.vrec = ed.vrec || {};
-  let vh = '<h2 style="font-size:15px;margin-top:14px">Opsi Varian Menu (Centang yang aktif)</h2><div class="row" style="flex-wrap:wrap;margin-bottom:8px">';
+  ed.vgrp = ed.vgrp || []; ed.cvars = ed.cvars || []; ed.vrec = ed.vrec || {}; ed.vprice = ed.vprice || {};
+  const activeGroups = getProdVarGroups(ed);
+
+  let vh = `<h2 style="font-size:15px;margin-top:14px">Opsi Varian Menu</h2>
+  <div class="mut">Centang grup varian bawaan atau buat varian custom sendiri:</div>
+  <div class="row" style="flex-wrap:wrap;margin:6px 0">`;
   Object.entries(VDEF).forEach(([gk, g]) => {
-    vh += '<label style="display:flex;align-items:center;gap:6px;margin:4px 8px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ' + (ed.vgrp.includes(gk) ? 'checked' : '') + ' onchange="togVGrp(\'' + gk + '\',this.checked)"> ' + g.label + '</label>';
+    vh += `<label style="display:flex;align-items:center;gap:6px;margin:4px 10px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ${ed.vgrp.includes(gk) ? 'checked' : ''} onchange="togVGrp('${gk}',this.checked)"> ${g.label}</label>`;
   });
-  vh += '</div>';
-  ed.vgrp.forEach(gk => {
-    const g = VDEF[gk]; if (!g) return;
+  vh += `</div>
+  <div class="card" style="padding:8px;margin-bottom:8px">
+    <div class="mut"><b>+ Tambah Varian Custom</b> (contoh: Ukuran Cup → Regular, Large)</div>
+    <div class="row" style="margin-top:6px">
+      <input id="cvlbl" placeholder="Nama grup (mis. Ukuran)">
+      <input id="cvopts" placeholder="Pilihan pisah koma (Regular, Large)">
+      <button class="btn g s f0" onclick="addCustomVar()">Tambah</button>
+    </div>
+  </div>`;
+
+  activeGroups.forEach(g => {
+    const gk = g.key;
     ed.vrec[gk] = ed.vrec[gk] || {};
-    vh += '<div class="card" style="padding:8px;margin-bottom:8px"><b>Resep Varian: ' + g.label + '</b><div class="mut">Isi angka minus (misal -10) untuk mengurangi takaran bahan dasar.</div>';
+    ed.vprice[gk] = ed.vprice[gk] || {};
+    const isCustom = gk.startsWith('cv_');
+    vh += `<div class="card" style="padding:8px;margin-bottom:8px">
+      <div class="row sp"><b>Varian: ${E(g.label)}</b>${isCustom ? `<button class="btn d s f0" onclick="delCustomVar('${gk}')">Hapus grup</button>` : ''}</div>
+      <div class="mut">Atur tambahan harga (+Rp) atau penyesuaian bahan per pilihan varian:</div>`;
     g.opts.forEach(opt => {
       ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];
-      vh += '<div style="margin-top:6px"><u>' + opt + '</u></div>';
+      const curVp = ed.vprice[gk][opt] || 0;
+      vh += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--ln)">
+        <div class="row sp">
+          <u><b>${E(opt)}</b></u>
+          <div class="row f0" style="gap:4px"><span class="mut">+Harga Rp</span><input type="number" value="${curVp || ''}" placeholder="0" style="width:95px;text-align:right" onchange="ed.vprice['${gk}'][${JSON.stringify(opt)}]=+this.value||0"></div>
+        </div>`;
       ed.vrec[gk][opt].forEach((r, idx) => {
-        vh += '<div class="row" style="margin:4px 0"><select onchange="ed.vrec[\'' + gk + '\'][\'' + opt + '\'][' + idx + '].i=this.value">' + S.ing.map(ig => '<option value="' + ig.id + '" ' + (ig.id == r.i ? 'selected' : '') + '>' + E(ig.n) + ' (' + ig.u + ')</option>').join('') + '</select><input type="number" value="' + r.q + '" style="max-width:75px" onchange="ed.vrec[\'' + gk + '\'][\'' + opt + '\'][' + idx + '].q=+this.value||0"><button class="btn d s f0" onclick="edSync();ed.vrec[\'' + gk + '\'][\'' + opt + '\'].splice(' + idx + ',1);edR()">×</button></div>';
+        vh += `<div class="row" style="margin:4px 0"><select onchange="ed.vrec['${gk}'][${JSON.stringify(opt)}][${idx}].i=this.value">${S.ing.map(ig => `<option value="${ig.id}" ${ig.id == r.i ? 'selected' : ''}>${E(ig.n)} (${ig.u})</option>`).join('')}</select><input type="number" value="${r.q}" style="max-width:75px" onchange="ed.vrec['${gk}'][${JSON.stringify(opt)}][${idx}].q=+this.value||0"><button class="btn d s f0" onclick="edSync();ed.vrec['${gk}'][${JSON.stringify(opt)}].splice(${idx},1);edR()">×</button></div>`;
       });
-      vh += '<button class="btn g s" onclick="edSync();ed.vrec[\'' + gk + '\'][\'' + opt + '\'].push({i:S.ing[0]?.id,q:1});edR()">+ Bahan ' + opt + '</button>';
+      vh += `<button class="btn g s" style="margin-top:4px" onclick="edSync();ed.vrec['${gk}'][${JSON.stringify(opt)}].push({i:S.ing[0]?.id,q:1});edR()">+ Bahan khusus ${E(opt)}</button>
+      </div>`;
     });
-    vh += '</div>';
+    vh += `</div>`;
   });
 
   mod(`<h2 style="margin-top:0">${ed.id ? 'Ubah' : 'Tambah'} menu</h2><label>Nama menu</label><input id="en" value="${E(ed.n)}"><div class="row"><div><label>Kategori</label><select id="ek" onchange="$('#es').value={Minuman:'Bar',Makanan:'Dapur','Biji kopi':'Retail'}[this.value]">${['Minuman', 'Makanan', 'Biji kopi'].map(k => `<option ${(ed.k || 'Minuman') == k ? 'selected' : ''}>${k}</option>`).join('')}</select></div><div><label>Area penyajian</label><select id="es">${['Bar', 'Dapur', 'Retail'].map(a => `<option ${(ed.st || 'Bar') == a ? 'selected' : ''}>${a}</option>`).join('')}</select></div></div><label>Overcost per porsi (Rp)</label><input id="eo" type="number" value="${ed.oh}" oninput="edLive()"><div class="mut">Biaya tambahan per porsi yang diisi manual (kemasan, listrik, tenaga kerja, dll). Otomatis masuk ke HPP.</div><div class="row"><div><label>Harga jual (Rp)</label><input id="ep" type="number" value="${ed.price}" oninput="edLive()"></div><div><label>Margin (%)</label><input id="em" type="number" value="${mgv(ed.price, h)}" onchange="setMargin(this.value)"></div><div><label>Diskon (%)</label><input id="ed" type="number" value="${ed.disc}" oninput="edLive()"></div></div><div class="mut">Ubah margin untuk menghitung harga jual otomatis (dibulatkan ke atas kelipatan Rp500).</div><label>Harga pelanggan (Rp, kosongkan jika sama dengan harga reguler)</label><input id="emp" type="number" value="${ed.mp || ''}">
-<h2 style="font-size:15px">Resep</h2>` + ed.rec.map((r, k) => `<div class="row" style="margin-bottom:6px"><select id="ri${k}" onchange="edLive()">${S.ing.map(g => `<option value="${g.id}" ${g.id == r.i ? 'selected' : ''}>${E(g.n)} (${g.u})</option>`).join('')}</select><input id="rq${k}" type="number" value="${r.q}" oninput="edLive()" style="max-width:80px"><button class="btn d s f0" onclick="edSync();ed.rec.splice(${k},1);edR()">×</button></div>`).join('') +
+<h2 style="font-size:15px">Resep Dasar</h2>` + ed.rec.map((r, k) => `<div class="row" style="margin-bottom:6px"><select id="ri${k}" onchange="edLive()">${S.ing.map(g => `<option value="${g.id}" ${g.id == r.i ? 'selected' : ''}>${E(g.n)} (${g.u})</option>`).join('')}</select><input id="rq${k}" type="number" value="${r.q}" oninput="edLive()" style="max-width:80px"><button class="btn d s f0" onclick="edSync();ed.rec.splice(${k},1);edR()">×</button></div>`).join('') +
     `<button class="btn g s" onclick="edSync();ed.rec.push({i:S.ing[0]?.id,q:1});edR()">Tambah bahan</button>` + vh +
-    `<div class="ln" style="margin-top:10px"><span>HPP saat ini</span><b id="sh">${R(h)}</b></div><div class="ln"><span>Harga setelah diskon</span><b id="sd">${R(ed.price * (1 - ed.disc / 100))}</b></div><div class="ln"><span>Margin setelah diskon</span><b id="sg">${N(mg(ed.price * (1 - ed.disc / 100), h))}%</b></div>
+    `<div class="ln" style="margin-top:10px"><span>HPP dasar saat ini</span><b id="sh">${R(h)}</b></div><div class="ln"><span>Harga setelah diskon</span><b id="sd">${R(ed.price * (1 - ed.disc / 100))}</b></div><div class="ln"><span>Margin setelah diskon</span><b id="sg">${N(mg(ed.price * (1 - ed.disc / 100), h))}%</b></div>
 <div class="row" style="margin-top:14px">${ed.id ? `<button class="btn d f0" onclick="delP()">Hapus</button>` : ''}<button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="edSync();saveP()">Simpan menu</button></div>`);
 }
 function saveP() {
-  if (!ed.n.trim()) return toast('Nama menu wajib diisi');
+  if (!ed || !ed.n.trim()) return toast('Nama menu wajib diisi');
   if (ed.id) Object.assign(prod(ed.id), ed);
   else { ed.id = uid(); S.prod.push(ed); }
   save(); cm(); render();
 }
 function delP() {
+  if (!ed) return;
   S.prod = S.prod.filter(p => p.id != ed.id);
   S.cart.items = S.cart.items.filter(i => i.pid != ed.id);
   S.bills.forEach(b => { b.items = b.items.filter(i => i.pid != ed.id); });
   save(); cm(); render();
 }
 
-/* ---------- STOK ---------- */
 function vStok() {
   return `<div class="row sp"><h2>Stok bahan</h2><button class="btn f0" onclick="editI()">Tambah bahan</button></div><div class="card tw"><table><tr><th>Bahan</th><th class="n">Stok</th><th class="n">Biaya/unit</th><th class="n">Nilai</th><th></th></tr>` +
     S.ing.map(g => `<tr><td>${E(g.n)}</td><td class="n ${g.st <= g.min ? 'bad' : ''}">${N(g.st)} ${g.u}${g.st <= g.min ? ' ⚠' : ''}</td><td class="n">${RC(g.cost)}</td><td class="n">${R(g.st * g.cost)}</td><td><button class="btn s" onclick="restock('${g.id}')">Restock</button> <button class="btn g s" onclick="adjM('${g.id}')">Sesuaikan</button> <button class="btn g s" onclick="histM('${g.id}')">Riwayat</button> <button class="btn g s" onclick="editI('${g.id}')">Ubah</button></td></tr>`).join('') + `</table></div><div class="mut">⚠ = stok di bawah batas minimum. Restock menghitung ulang biaya/unit (rata-rata tertimbang atau harga beli terbaru, Anda pilih), otomatis dicatat sebagai kas keluar, dan menampilkan dampaknya ke HPP menu. Harga jual tidak berubah otomatis.</div>`;
@@ -1197,7 +1362,8 @@ function vStok() {
 const RC = c => (c < 0 ? '-' : '') + 'Rp' + (Math.round(Math.abs(c || 0) * 100) / 100).toLocaleString('id-ID');
 function hppImpact(id, c0, c1) {
   const g = ing(id);
-  return S.prod.filter(p => p.rec.some(r => r.i == id)).map(p => {
+  if (!g) return [];
+  return S.prod.filter(p => (p.rec || []).some(r => r.i == id)).map(p => {
     const dq = p.rec.filter(r => r.i == id).reduce((a, r) => a + (+r.q || 0), 0), cur = hpp(p), h0 = cur - dq * (g.cost - c0), h1 = cur - dq * (g.cost - c1), pr = net(p);
     return { p, h0, h1, m0: mg(pr, h0), m1: mg(pr, h1) };
   });
@@ -1212,17 +1378,19 @@ function impactRows(rows, edit) {
 function newCost(g, q, p, m) { return m == 'last' ? p / q : (Math.max(0, g.st) * g.cost + p) / (Math.max(0, g.st) + q); }
 function restock(id) {
   const g = ing(id);
+  if (!g) return;
   mod(`<h2 style="margin-top:0">Restock ${E(g.n)}</h2><div class="mut">Stok sekarang ${N(g.st)} ${g.u} · biaya saat ini ${RC(g.cost)} per ${g.u}</div><label>Jumlah masuk (${g.u})</label><input id="rq" type="number" inputmode="decimal" oninput="restockLive('${id}')"><label>Total harga beli (Rp, isi 0 jika gratis/bonus)</label><input id="rp" type="number" inputmode="decimal" oninput="restockLive('${id}')"><label>Cara menghitung biaya per ${g.u}</label><select id="rm" onchange="restockLive('${id}')"><option value="avg">Rata-rata tertimbang (stok lama + baru)</option><option value="last">Harga beli terbaru (pakai harga pembelian ini)</option></select><div class="mut">Rata-rata cocok jika sisa stok lama masih banyak. Harga terbaru cocok jika harga naik/turun permanen atau stok lama hampir habis.</div><div id="rpv" class="card" style="margin:12px 0 0"><div class="mut">Isi jumlah dan harga untuk melihat dampak ke HPP.</div></div><div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="doRestock('${id}')">Simpan restock</button></div>`);
 }
 function restockLive(id) {
   const g = ing(id), q = +$('#rq').value, pv = $('#rp').value, p = +pv, e = $('#rpv');
-  if (!e) return;
+  if (!g || !e) return;
   if (!(q > 0) || pv === '' || p < 0) { e.innerHTML = '<div class="mut">Isi jumlah dan harga untuk melihat dampak ke HPP.</div>'; return; }
   const c1 = newCost(g, q, p, $('#rm').value);
   e.innerHTML = `<b>Biaya per ${g.u}: ${RC(g.cost)} → ${RC(c1)}</b><div class="mut">Harga beli ini: ${RC(p / q)} per ${g.u}</div><div style="margin-top:6px">${impactRows(hppImpact(id, g.cost, c1), false)}</div>`;
 }
 function doRestock(id) {
   const g = ing(id), q = +$('#rq').value, pv = $('#rp').value, p = +pv, m = $('#rm').value;
+  if (!g) return;
   if (!(q > 0)) return toast('Isi jumlah masuk');
   if (pv === '' || !(p >= 0)) return toast('Isi total harga beli (isi 0 jika gratis)');
   const c0 = g.cost, c1 = newCost(g, q, p, m);
@@ -1233,12 +1401,13 @@ function doRestock(id) {
 }
 function costDone(id, c0, c1) {
   const g = ing(id);
-  if (Math.abs(c1 - c0) < 0.005) return toast('Stok bertambah');
+  if (!g || Math.abs(c1 - c0) < 0.005) return toast('Stok bertambah');
   const rows = hppImpact(id, c0, c1);
   mod(`<h2 style="margin-top:0">Harga bahan berubah</h2><div class="mut">${E(g.n)}: ${RC(c0)} → <b>${RC(c1)}</b> per ${g.u}. HPP menu di bawah sudah ikut dihitung ulang. Harga jual belum diubah.</div><div style="margin-top:8px">${impactRows(rows, true)}</div><button class="btn" style="width:100%;margin-top:12px" onclick="cm()">Mengerti</button>`);
 }
 function histM(id) {
   const g = ing(id), h = S.mov.filter(m => m.i == id && m.c1 != null).slice().reverse().slice(0, 30);
+  if (!g) return;
   mod(`<h2 style="margin-top:0">Riwayat harga ${E(g.n)}</h2><div class="mut">Biaya saat ini ${RC(g.cost)} per ${g.u}. Transaksi lama tidak berubah: HPP tiap penjualan dikunci saat transaksi terjadi.</div>` + (h.length ? h.map(m => `<div class="ln"><div>${m.r == 'Restock' ? `+${N(m.q)} ${g.u} · ${R(m.p || 0)}` : E(m.r || 'Ubah')}<div class="mut">${new Date(m.t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${m.m == 'last' ? ' · harga terbaru' : m.m == 'avg' ? ' · rata-rata' : ''}</div></div><div style="text-align:right">${RC(m.c0)} → <b>${RC(m.c1)}</b></div></div>`).join('') : '<div class="mut">Belum ada perubahan harga tercatat.</div>') + `<button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
 }
 function editI(id) {
@@ -1261,16 +1430,21 @@ function saveI(id) {
   if (id && Math.abs(d.cost - c0) >= 0.005) costDone(id, c0, d.cost);
 }
 function delI(id) {
-  if (S.prod.some(p => p.rec.some(r => r.i == id))) return toast('Bahan dipakai di resep menu');
+  if (S.prod.some(p => (p.rec || []).some(r => r.i == id))) return toast('Bahan dipakai di resep menu');
   S.ing = S.ing.filter(g => g.id != id); save(); cm(); render();
 }
 
-/* ---------- PRINTER BLUETOOTH (BLE, ESC/POS — SELALU KONEKSIKAN ULANG) ---------- */
 var bt = {};
 const SV = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '0000ff00-0000-1000-8000-00805f9b34fb'];
-const PSLOT = ['Bar', 'Dapur', 'Struk'], PW = 32, SEP = '-'.repeat(PW) + '\n';
+const PSLOT = ['Bar', 'Dapur', 'Struk'];
+const getPW = () => (S.prCfg && +S.prCfg.width) || 32;
+const getSEP = () => '-'.repeat(getPW()) + '\n';
 const toBytes = t => Uint8Array.from(String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x00-\x7e]/g, '?'), c => c.charCodeAt(0));
-const two = (a, b) => { a = String(a); b = String(b); return a.slice(0, Math.max(1, PW - b.length - 1)).padEnd(PW - b.length) + b + '\n'; };
+const two = (a, b) => {
+  const pw = getPW();
+  a = String(a); b = String(b);
+  return a.slice(0, Math.max(1, pw - b.length - 1)).padEnd(pw - b.length) + b + '\n';
+};
 
 async function btResetSlot(slot) {
   const prev = bt[slot];
@@ -1293,24 +1467,24 @@ async function btFind(dev) {
   throw new Error('Printer tidak mendukung penulisan BLE');
 }
 async function btConnect(slot) {
-  if (!navigator.bluetooth) return toast('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android.');
+  if (!navigator.bluetooth) return toast('Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android / Desktop.');
   try {
     await btResetSlot(slot);
     const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SV });
     const ch = await btFind(dev);
     bt[slot] = { dev, ch };
     S.pr = S.pr || {}; S.pr[slot] = dev.name || 'Printer';
-    save(); btM(); toast('Printer ' + slot + ' terhubung ulang');
+    save(); render(); btM(); toast('Printer ' + slot + ' terhubung ulang');
   } catch (e) {
     await btResetSlot(slot);
-    btM();
+    render(); btM();
     if (!e || e.name != 'NotFoundError') toast('Gagal terhubung: ' + ((e && e.message) || e));
   }
 }
 async function btSend(slot, bytes) {
   if (!bt[slot] && slot == 'Struk' && bt.Bar) slot = 'Bar';
   const p = bt[slot];
-  if (!p) return toast('Printer ' + slot + ' harus dikoneksikan ulang dulu (Kelola → Printer Bluetooth)');
+  if (!p) return toast('Printer ' + slot + ' belum dikoneksikan ulang (klik 🖨️ Printer)');
   try {
     p.ch = await btFind(p.dev);
     const w = p.ch.properties.writeWithoutResponse ? 'writeValueWithoutResponse' : 'writeValue';
@@ -1321,37 +1495,65 @@ async function btSend(slot, bytes) {
     toast('Dicetak ke printer ' + slot);
   } catch (e) {
     await btResetSlot(slot);
+    render();
     toast('Koneksi terputus, silakan koneksikan ulang: ' + ((e && e.message) || e));
   }
 }
-const btTest = sl => btSend(sl, toBytes('\x1b@\x1ba\x01TES PRINTER ' + sl.toUpperCase() + '\n' + dts({ t: Date.now() }) + '\n\n\n\n'));
+const btTest = sl => btSend(sl, toBytes('\x1b@\x1ba\x01TES PRINTER ' + sl.toUpperCase() + '\n' + S.shop.n + '\n' + dts({ t: Date.now() }) + '\n' + getSEP() + '\n\n\n'));
 function btM() {
-  mod(`<h2 style="margin-top:0">Printer Bluetooth</h2><div class="mut">Printer selalu harus dikoneksikan ulang setiap sesi / sebelum dipakai agar koneksi selalu segar.</div>` + PSLOT.map(sl => {
-    const n = (S.pr || {})[sl];
-    return `<div class="ln"><div><b>${sl == 'Struk' ? 'Struk kasir (opsional)' : 'Printer ' + sl}</b><div class="mut">${bt[sl] ? 'Terhubung sesi ini: ' + E(n) : 'Wajib koneksikan ulang' + (n ? ' (' + E(n) + ')' : '')}</div></div><div class="row f0"><button class="btn s" onclick="btConnect('${sl}')">Koneksikan ulang</button>${bt[sl] ? `<button class="btn g s" onclick="btTest('${sl}')">Tes</button>` : ''}</div></div>`;
-  }).join('') + `<div class="mut" style="margin-top:8px">Struk memakai printer Bar jika printer Struk tidak dikoneksikan.</div><button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
+  S.prCfg = S.prCfg || { width: 32, autoRc: false, autoTix: false };
+  mod(`<h2 style="margin-top:0">🖨️ Printer Bluetooth</h2>
+    <div class="mut">Printer selalu harus dikoneksikan ulang setiap sesi / sebelum dipakai agar koneksi selalu segar.</div>` +
+    PSLOT.map(sl => {
+      const n = (S.pr || {})[sl];
+      return `<div class="ln"><div><b>${sl == 'Struk' ? 'Struk kasir (opsional)' : 'Printer ' + sl}</b><div class="mut">${bt[sl] ? '<span class="ok">● Terhubung sesi ini: ' + E(n) + '</span>' : 'Wajib koneksikan ulang' + (n ? ' (terakhir: ' + E(n) + ')' : '')}</div></div><div class="row f0"><button class="btn s" onclick="btConnect('${sl}')">Koneksikan ulang</button>${bt[sl] ? `<button class="btn g s" onclick="btTest('${sl}')">Tes</button>` : ''}</div></div>`;
+    }).join('') +
+    `<div class="card" style="margin-top:12px">
+      <b>Pengaturan cetak thermal</b>
+      <label>Lebar kertas printer</label>
+      <select onchange="S.prCfg.width=+this.value;save()">
+        <option value="32" ${getPW() == 32 ? 'selected' : ''}>58mm (32 karakter)</option>
+        <option value="48" ${getPW() == 48 ? 'selected' : ''}>80mm (48 karakter)</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ink)">
+        <input type="checkbox" style="width:auto" ${S.prCfg.autoRc ? 'checked' : ''} onchange="S.prCfg.autoRc=this.checked;save()">
+        Otomatis cetak struk setelah bayar (jika printer terhubung)
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink)">
+        <input type="checkbox" style="width:auto" ${S.prCfg.autoTix ? 'checked' : ''} onchange="S.prCfg.autoTix=this.checked;save()">
+        Otomatis cetak tiket Bar / Dapur saat bayar
+      </label>
+    </div>
+    <div class="mut">Catatan: Struk memakai printer Bar jika printer Struk tidak dikoneksikan.</div>
+    <button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
+}
+function tixBtDirect(a, mj, its) {
+  const sep = getSEP();
+  btSend(a, toBytes('\x1b@\x1ba\x01\x1b!\x30TIKET ' + a.toUpperCase() + '\n\x1b!\x00\x1ba\x00' + ty() + ': ' + (mj || '-') + '\n' + dts({ t: Date.now() }) + '\n' + sep + '\x1b!\x10' + its.map(i => i.q + 'x ' + i.n + '\n').join('') + '\x1b!\x00' + sep + '\n\n\n'));
 }
 function tixBt(a) {
   const mj = $('#tmj').value.trim(), its = grp(S.cart.items)[a];
-  btSend(a, toBytes('\x1b@\x1ba\x01\x1b!\x30TIKET ' + a.toUpperCase() + '\n\x1b!\x00\x1ba\x00' + ty() + ': ' + (mj || '-') + '\n' + dts({ t: Date.now() }) + '\n' + SEP + '\x1b!\x10' + its.map(i => i.q + 'x ' + i.n + '\n').join('') + '\x1b!\x00' + SEP + '\n\n\n'));
+  if (!its) return;
+  tixBtDirect(a, mj, its);
 }
 function rcBt(id) {
-  const s = S.sales.find(x => x.id == id), sh = S.shop, tn = s.m == 'Tunai', pd = s.paid ?? s.total, tx = +s.tax || 0;
-  const subGross = s.total + s.disc - tx;
+  const s = S.sales.find(x => x.id == id), sh = S.shop;
+  if (!s) return;
+  const tn = s.m == 'Tunai', pd = s.paid ?? s.total, tx = +s.tax || 0;
+  const subGross = s.total + s.disc - tx, sep = getSEP();
   const info = [sh.a, sh.tel ? 'Telp: ' + sh.tel : '', sh.ig ? 'IG: ' + sh.ig : '', sh.tt ? 'TikTok: ' + sh.tt : ''].filter(Boolean).join('\n');
-  btSend('Struk', toBytes('\x1b@\x1ba\x01\x1bE\x01' + sh.n + '\n\x1bE\x00' + (info ? info + '\n' : '') + '\xba\x00' + SEP + two('No. ' + pad(s), dts(s)) + (s.type || 'Dine in') + (s.note ? ' / ' + s.note : '') + '\n' + (s.cn ? 'Pelanggan: ' + s.cn + '\n' : '') + SEP + s.items.map(i => two(i.q + 'x ' + i.n, R(i.price * i.q))).join('') + SEP + two('Subtotal', R(subGross)) + (s.disc ? two(s.dl || 'Diskon', '-' + R(s.disc)) : '') + (tx ? two('Pajak', '+' + R(tx)) : '') + '\x1bE\x01' + two('TOTAL', R(s.total)) + '\x1bE\x00' + two(s.m + (s.ch ? ' (' + s.ch + ')' : ''), R(tn ? pd : s.total)) + (tn ? two('Kembalian', R(pd - s.total)) : '') + '\x1ba\x01\n' + sh.f + '\n\n\n\n'));
+  btSend('Struk', toBytes('\x1b@\x1ba\x01\x1bE\x01' + sh.n + '\n\x1bE\x00' + (info ? info + '\n' : '') + '\x1ba\x00' + sep + two('No. ' + pad(s), dts(s)) + (s.type || 'Dine in') + (s.note ? ' / ' + s.note : '') + '\n' + (s.cn ? 'Pelanggan: ' + s.cn + '\n' : '') + sep + s.items.map(i => two(i.q + 'x ' + i.n, R(i.price * i.q))).join('') + sep + two('Subtotal', R(subGross)) + (s.disc ? two(s.dl || 'Diskon', '-' + R(s.disc)) : '') + (tx ? two('Pajak', '+' + R(tx)) : '') + '\x1bE\x01' + two('TOTAL', R(s.total)) + '\x1bE\x00' + two(s.m + (s.ch ? ' (' + s.ch + ')' : ''), R(tn ? pd : s.total)) + (tn ? two('Kembalian', R(pd - s.total)) : '') + '\x1ba\x01\n' + sh.f + '\n\n\n\n'));
 }
 
-/* ---------- SINKRON ANTAR PERANGKAT (db) ---------- */
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || {}, SHOP_ID = window.SHOP_ID || 'main';
 var FB = null;
 try {
   if (FIREBASE_CONFIG.apiKey && window.firebase) {
-    firebase.initializeApp(FIREBASE_CONFIG);
-    const fs = firebase.firestore(), P = 'shops/' + SHOP_ID + (OID == 'utama' ? '' : '_' + OID) + '/';
+    const app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+    const fs = app.firestore(), P = 'shops/' + SHOP_ID + (OID == 'utama' ? '' : '_' + OID) + '/';
     fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
     FB = {
-      auth: firebase.auth(), fs, P,
+      auth: app.auth(), fs, P,
       meta: fs.doc('shops/' + SHOP_ID + '/meta/outlets'),
       shopDoc: fs.doc('shops/' + SHOP_ID + '/meta/shop_' + OID),
       user: null,
@@ -1360,8 +1562,8 @@ try {
   }
 } catch (e) { console.error(e); }
 
-function login() { $('#lerr').textContent = ''; FB.auth.signInWithEmailAndPassword($('#le').value.trim(), $('#lp').value).catch(() => { $('#lerr').textContent = 'Email atau kata sandi salah'; }); }
-function logout() { syncUn.forEach(f => { try { f(); } catch (e) {} }); syncUn = []; DB = null; SYN = {}; cm(); FB.auth.signOut(); }
+function login() { if (!FB) return; $('#lerr').textContent = ''; FB.auth.signInWithEmailAndPassword($('#le').value.trim(), $('#lp').value).catch(() => { $('#lerr').textContent = 'Email atau kata sandi salah'; }); }
+function logout() { if (!FB) return; syncUn.forEach(f => { try { f(); } catch (e) {} }); syncUn = []; DB = null; SYN = {}; cm(); FB.auth.signOut(); }
 async function afterLogin() {
   outSync(); await initSync(); if (S.sync) return;
   let empty = true;
@@ -1436,18 +1638,17 @@ async function initSync(mode) {
 }
 function stopSync() { S.sync = false; syncUn.forEach(f => { try { f(); } catch (e) {} }); syncUn = []; lsv(); cm(); toast('Sinkron dimatikan'); }
 function syncM() {
-  mod(`<h2 style="margin-top:0">Sinkron antar perangkat</h2><div class="mut">Menu, stok, transaksi, bill tersimpan, pelanggan, kas, pengaturan toko, dan outlet disamakan di semua perangkat yang login dengan akun staf yang sama.</div>` +
+  mod(`<h2 style="margin-top:0">Sinkron antar perangkat</h2><div class="mut">Menu, varian, stok, transaksi, bill tersimpan, pelanggan, kas, pengaturan struk, dan outlet disamakan di semua perangkat yang login dengan akun staf yang sama.</div>` +
     (S.sync ? `<div class="ln"><span>Status</span><b class="${DB && !syncBad ? 'ok' : 'warn'}">${DB ? (syncBad ? 'Bermasalah' : 'Aktif') : 'Menyambung…'}</b></div>${syncBad ? `<div class="mut bad">${E(syncBad)}</div>` : ''}<button class="btn d" style="width:100%;margin-top:12px" onclick="stopSync()">Matikan sinkron di perangkat ini</button>` :
       `<div class="card" style="margin:12px 0 0"><b>Perangkat utama</b><div class="mut">Unggah data di perangkat ini ke cloud. Pilih ini di satu perangkat saja yang datanya paling lengkap.</div><button class="btn" style="width:100%;margin-top:8px" onclick="initSync('up')">Unggah data ini</button></div><div class="card" style="margin:12px 0 0"><b>Perangkat tambahan</b><div class="mut">Ambil data dari cloud. Data di perangkat ini akan diganti.</div><button class="btn g" style="width:100%;margin-top:8px" onclick="initSync('join')">Gabung dan ambil data</button></div>`) +
     `<button class="btn g" style="width:100%;margin-top:12px" onclick="cm()">Tutup</button>`);
 }
 
-/* ---------- SAMBUNGKAN DATABASE ---------- */
 function dbM() {
   const c = window.FIREBASE_CONFIG || {}, has = !!c.apiKey;
   let inApp = false;
   try { inApp = !!localStorage.getItem('kasirkopi_fbcfg'); } catch (e) {}
-  mod(`<h2 style="margin-top:0">Database (Firebase)</h2><div class="ln" style="border:0"><span>Status</span><b class="${has ? 'ok' : 'warn'}">${has ? 'Tersambung: ' + E(c.projectId || '') : 'Belum tersambung'}</b></div><div class="mut">Tempel isi <b>firebaseConfig</b> dari Firebase Console (Project settings → Your apps → Web app). Cukup sekali di tiap perangkat. Setelah itu muncul layar login.</div><label>firebaseConfig</label><textarea id="fbt" rows="8" placeholder='const firebaseConfig = {&#10;  apiKey: "...",&#10;  authDomain: "...",&#10;  projectId: "...",&#10;  appId: "..."&#10;};' style="font:12px ui-monospace,Menlo,monospace"></textarea><div class="row" style="margin-top:14px">${inApp ? `<button class="btn d f0" onclick="dbClear()">Putuskan</button>` : ''}<button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="dbSave()">Simpan dan muat ulang</button></div>`);
+  mod(`<h2 style="margin-top:0">Database (Firebase)</h2><div class="ln" style="border:0"><span>Status</span><b class="${has ? 'ok' : 'warn'}">${has ? 'Tersambung: ' + E(c.projectId || '') : 'Belum tersambung'}</b></div><div class="mut">Tempel isi <b>firebaseConfig</b> dari Firebase Console (Project settings → Your apps → Web app). Cukup sekali di tiap perangkat. Setelah itu muncul layar login.</div><label>firebaseConfig</label><textarea id="fbt" rows="8" placeholder="apiKey: ..." style="font:12px ui-monospace,Menlo,monospace"></textarea><div class="row" style="margin-top:14px">${inApp ? `<button class="btn d f0" onclick="dbClear()">Putuskan</button>` : ''}<button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="dbSave()">Simpan dan muat ulang</button></div>`);
 }
 function dbSave() {
   const t = $('#fbt').value, o = {};
@@ -1461,7 +1662,6 @@ function dbSave() {
 }
 function dbClear() { try { localStorage.removeItem('kasirkopi_fbcfg'); } catch (e) {} location.reload(); }
 
-/* ---------- OUTLET (TERPISAH & TERSINKRON) ---------- */
 var OUT = (() => { try { const o = JSON.parse(localStorage.getItem('kasirkopi_outlets')); if (Array.isArray(o) && o.length) return o; } catch (e) {} return [{ id: 'utama', n: 'Outlet Utama' }]; })();
 const outName = () => (OUT.find(o => o.id == OID) || { n: OID }).n;
 const saveOut = () => { try { localStorage.setItem('kasirkopi_outlets', JSON.stringify(OUT)); } catch (e) {} };
@@ -1479,7 +1679,7 @@ function outSync() {
   }, () => {});
 }
 function outletM() {
-  mod(`<h2 style="margin-top:0">Outlet</h2><div id="olt">` + OUT.map(o => `<div class="ln"><div><b>${E(o.n)}</b>${o.id == OID ? ' <span class="ok mut">aktif</span>' : ''}</div>${o.id == OID ? '' : `<button class="btn s f0" onclick="switchOut('${o.id}')">Pindah</button>`}</div>`).join('') + `</div><div class="mut" style="margin-top:6px">Setiap outlet menyimpan transaksi, kas, dan stoknya sendiri. Pindah outlet tidak perlu keluar akun.</div>
+  mod(`<h2 style="margin-top:0">📍 Outlet</h2><div id="olt">` + OUT.map(o => `<div class="ln"><div><b>${E(o.n)}</b>${o.id == OID ? ' <span class="ok mut">aktif</span>' : ''}</div>${o.id == OID ? '' : `<button class="btn s f0" onclick="switchOut('${o.id}')">Pindah</button>`}</div>`).join('') + `</div><div class="mut" style="margin-top:6px">Setiap outlet menyimpan transaksi, kas, dan stoknya sendiri. Pindah outlet tidak perlu keluar akun.</div>
   <div class="card" style="margin:12px 0 0">
     <b>Tambah outlet baru</b>
     <label>Nama outlet</label><input id="on1" placeholder="Cabang 2">
@@ -1502,26 +1702,27 @@ async function addOut() {
   const newProd = mode == 'catalog' ? j(S.prod) : [];
   const newCust = mode == 'catalog' ? j(S.cust) : [];
   const newEv = mode == 'catalog' ? j(S.ev) : [];
-  const N = {
+  const outData = {
     ing: newIng,
     prod: newProd,
     bills: [], sales: [], cash: [], mov: [],
     cust: newCust, ev: newEv,
     cart: { items: [], disc: 0, bill: null, type: 'Dine in' },
     shop: Object.assign({}, j(S.shop), { n: S.shop.n + ' · ' + n, a: addr }),
+    prCfg: j(S.prCfg),
     sync: !!S.sync,
     v: SCHEMA
   };
   OUT.push({ id, n }); saveOut();
-  await stSet('kasirkopi_v1_' + id, JSON.stringify(N));
-  if (FB && FB.user) {
+  await stSet('kasirkopi_v1_' + id, JSON.stringify(outData));
+  if (typeof FB !== 'undefined' && FB && FB.user) {
     try { await FB.meta.set({ list: OUT }); } catch (e) {}
     if (S.sync) {
       const subP = 'shops/' + SHOP_ID + '_' + id + '/';
       try {
-        await FB.fs.doc('shops/' + SHOP_ID + '/meta/shop_' + id).set({ shop: N.shop, t: Date.now() }, { merge: true });
+        await FB.fs.doc('shops/' + SHOP_ID + '/meta/shop_' + id).set({ shop: outData.shop, t: Date.now() }, { merge: true });
         for (const col of ['ing', 'prod', 'cust', 'ev']) {
-          for (const item of N[col]) {
+          for (const item of outData[col]) {
             await FB.fs.doc(subP + col + '/' + item.id).set(item);
           }
         }
@@ -1537,7 +1738,6 @@ async function switchOut(id) {
   location.reload();
 }
 
-/* ---------- PIN PEMILIK ---------- */
 var unlocked = false;
 const PROT = ['menu', 'stok', 'lap', 'pel'], pinOn = () => { try { return !!localStorage.getItem('kasirkopi_pin'); } catch (e) { return false; } };
 function pinM(next, err) {
@@ -1548,10 +1748,10 @@ function pinOk(next) { if (btoa($('#pn').value) !== localStorage.getItem('kasirk
 function pinSetM() { mod(`<h2 style="margin-top:0">PIN pemilik</h2><div class="mut">PIN mengunci Menu, Stok, Pelanggan, Laporan, dan Kelola di perangkat ini. Kosongkan untuk mematikan. Ini pencegah akses iseng, bukan pengganti akun terpisah.</div><label>PIN baru (4–8 angka)</label><input id="np" type="password" inputmode="numeric"><div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="pinSet()">Simpan</button></div>`); }
 function pinSet() { const v = $('#np').value.trim(); if (v && !/^\d{4,8}$/.test(v)) return toast('PIN 4 sampai 8 angka'); try { v ? localStorage.setItem('kasirkopi_pin', btoa(v)) : localStorage.removeItem('kasirkopi_pin'); } catch (e) {} unlocked = !!v; cm(); toast(v ? 'PIN disimpan' : 'PIN dimatikan'); }
 
-/* ---------- PENYESUAIAN STOK ---------- */
-function adjM(id) { const g = ing(id); mod(`<h2 style="margin-top:0">Sesuaikan stok ${E(g.n)}</h2><div class="mut">Stok tercatat: ${N(g.st)} ${g.u}</div><label>Alasan</label><select id="ar">${['Expired', 'Rusak', 'Hilang', 'Lainnya'].map(r => `<option>${r}</option>`).join('')}<option value="+">Koreksi tambah (stok ketemu)</option></select><label>Jumlah (${g.u})</label><input id="aq" type="number" inputmode="decimal"><label>Catatan</label><input id="an" placeholder="mis. kadaluarsa, tumpah saat dibuat"><div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="doAdj('${id}')">Simpan</button></div>`); }
+function adjM(id) { const g = ing(id); if (!g) return; mod(`<h2 style="margin-top:0">Sesuaikan stok ${E(g.n)}</h2><div class="mut">Stok tercatat: ${N(g.st)} ${g.u}</div><label>Alasan</label><select id="ar">${['Expired', 'Rusak', 'Hilang', 'Lainnya'].map(r => `<option>${r}</option>`).join('')}<option value="+">Koreksi tambah (stok ketemu)</option></select><label>Jumlah (${g.u})</label><input id="aq" type="number" inputmode="decimal"><label>Catatan</label><input id="an" placeholder="mis. kadaluarsa, tumpah saat dibuat"><div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="doAdj('${id}')">Simpan</button></div>`); }
 function doAdj(id) {
   const g = ing(id), r = $('#ar').value, q = +$('#aq').value;
+  if (!g) return;
   if (!(q > 0)) return toast('Isi jumlah');
   const add = r == '+';
   if (!add && q > g.st) return toast('Melebihi stok tercatat (' + N(g.st) + ' ' + g.u + ')');
