@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+..<!DOCTYPE html>
 <html lang="id">
   <head>
     <meta charset="utf-8">
@@ -269,7 +269,7 @@ S.cust = S.cust || [];
 S.ev = S.ev || [];
 S.cart = S.cart || { items: [], disc: 0, bill: null, type: 'Dine in' };
 
-const APP_V = '2.2', SCHEMA = 1;
+const APP_V = '2.3', SCHEMA = 1;
 (function() {
   if (S.shop.n == 'Kopi Saya') S.shop.n = "D'PAWIRO COFFEE";
   S.shop.logo = S.shop.logo || '';
@@ -477,7 +477,17 @@ const lowB = () => {
   return `<div class="card row sp" style="margin:0 0 10px"><div><div class="mut">Hari ini · ${E(outName())}</div><b>${R(td.reduce((a, s) => a + s.total, 0))}</b> · ${td.length} transaksi</div>${L.length ? `<button class="btn g s f0 warn" onclick="go('stok')">⚠ ${L.length} bahan menipis</button>` : ''}</div>`;
 };
 
+function pickVarOpt(btn) {
+  if (!window._vsel || !btn) return;
+  const gk = btn.getAttribute('data-gk');
+  const opt = decodeURIComponent(btn.getAttribute('data-opt') || '');
+  if (gk) {
+    window._vsel.sel[gk] = opt;
+    renderVarModal();
+  }
+}
 function renderVarModal() {
+  if (!window._vsel) return cm();
   const { pid, sel } = window._vsel;
   const p = prod(pid);
   if (!p) return cm();
@@ -489,20 +499,21 @@ function renderVarModal() {
       g.opts.map(o => {
         const ep = +(p.vprice && p.vprice[g.key] && p.vprice[g.key][o]) || 0;
         const lbl = E(o) + (ep ? ` (${ep > 0 ? '+' : ''}${R(ep)})` : '');
-        return `<button class="btn ${sel[g.key] == o ? '' : 'g'} s" onclick="window._vsel.sel['${g.key}']=${JSON.stringify(o)};renderVarModal()">${lbl}</button>`;
+        return `<button type="button" class="btn ${sel[g.key] == o ? '' : 'g'} s" data-gk="${E(g.key)}" data-opt="${encodeURIComponent(o)}" onclick="pickVarOpt(this)">${lbl}</button>`;
       }).join('') +
       `</div>`;
   });
-  h += `<div class="row" style="margin-top:14px"><button class="btn g" onclick="cm()">Batal</button><button class="btn" onclick="confirmVarAdd()">Tambah (${R(curPrice)})</button></div>`;
+  h += `<div class="row" style="margin-top:14px"><button type="button" class="btn g" onclick="cm()">Batal</button><button type="button" class="btn" onclick="confirmVarAdd()">Tambah (${R(curPrice)})</button></div>`;
   mod(h);
 }
 function confirmVarAdd() {
+  if (!window._vsel) return cm();
   const { pid, sel } = window._vsel;
   const key = vKey(pid, sel);
   const c = S.cart;
   let item = c.items.find(x => (x.key || vKey(x.pid, x.vars)) == key);
   if (item) item.q++;
-  else c.items.push({ pid, q: 1, vars: { ...sel }, key });
+  else c.items.push({ pid, q: 1, vars: Object.assign({}, sel), key });
   save(); cm(); render();
 }
 
@@ -1276,6 +1287,57 @@ function delCustomVar(cid) {
   if (ed.vprice) delete ed.vprice[cid];
   edR();
 }
+function setVarPriceEl(el) {
+  if (!ed || !el) return;
+  const gk = el.getAttribute('data-gk');
+  const opt = decodeURIComponent(el.getAttribute('data-opt') || '');
+  ed.vprice = ed.vprice || {};
+  ed.vprice[gk] = ed.vprice[gk] || {};
+  ed.vprice[gk][opt] = +el.value || 0;
+  edLive();
+}
+function setVarRecIngEl(el) {
+  if (!ed || !el) return;
+  const gk = el.getAttribute('data-gk');
+  const opt = decodeURIComponent(el.getAttribute('data-opt') || '');
+  const idx = +el.getAttribute('data-idx');
+  if (ed.vrec && ed.vrec[gk] && ed.vrec[gk][opt] && ed.vrec[gk][opt][idx]) {
+    ed.vrec[gk][opt][idx].i = el.value;
+    edLive();
+  }
+}
+function setVarRecQtyEl(el) {
+  if (!ed || !el) return;
+  const gk = el.getAttribute('data-gk');
+  const opt = decodeURIComponent(el.getAttribute('data-opt') || '');
+  const idx = +el.getAttribute('data-idx');
+  if (ed.vrec && ed.vrec[gk] && ed.vrec[gk][opt] && ed.vrec[gk][opt][idx]) {
+    ed.vrec[gk][opt][idx].q = +el.value || 0;
+    edLive();
+  }
+}
+function delVarRecRow(btn) {
+  if (!ed || !btn) return;
+  const gk = btn.getAttribute('data-gk');
+  const opt = decodeURIComponent(btn.getAttribute('data-opt') || '');
+  const idx = +btn.getAttribute('data-idx');
+  edSync();
+  if (ed.vrec && ed.vrec[gk] && Array.isArray(ed.vrec[gk][opt])) {
+    ed.vrec[gk][opt].splice(idx, 1);
+    edR();
+  }
+}
+function addVarRecRow(btn) {
+  if (!ed || !btn) return;
+  const gk = btn.getAttribute('data-gk');
+  const opt = decodeURIComponent(btn.getAttribute('data-opt') || '');
+  edSync();
+  ed.vrec = ed.vrec || {};
+  ed.vrec[gk] = ed.vrec[gk] || {};
+  ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];
+  ed.vrec[gk][opt].push({ i: S.ing[0]?.id, q: 1 });
+  edR();
+}
 function editP(id) {
   const found = id ? prod(id) : null;
   ed = found ? JSON.parse(JSON.stringify(found)) : { id: null, n: '', st: 'Bar', price: 0, disc: 0, oh: 0, rec: [], vgrp: [], cvars: [], vrec: {}, vprice: {} };
@@ -1298,7 +1360,7 @@ function edR() {
   <div class="mut">Centang grup varian bawaan atau buat varian custom sendiri:</div>
   <div class="row" style="flex-wrap:wrap;margin:6px 0">`;
   Object.entries(VDEF).forEach(([gk, g]) => {
-    vh += `<label style="display:flex;align-items:center;gap:6px;margin:4px 10px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ${ed.vgrp.includes(gk) ? 'checked' : ''} onchange="togVGrp('${gk}',this.checked)"> ${g.label}</label>`;
+    vh += `<label style="display:flex;align-items:center;gap:6px;margin:4px 10px 4px 0;color:var(--ink)"><input type="checkbox" style="width:auto" ${ed.vgrp.includes(gk) ? 'checked' : ''} onchange="togVGrp('${E(gk)}',this.checked)"> ${E(g.label)}</label>`;
   });
   vh += `</div>
   <div class="card" style="padding:8px;margin-bottom:8px">
@@ -1306,30 +1368,31 @@ function edR() {
     <div class="row" style="margin-top:6px">
       <input id="cvlbl" placeholder="Nama grup (mis. Ukuran)">
       <input id="cvopts" placeholder="Pilihan pisah koma (Regular, Large)">
-      <button class="btn g s f0" onclick="addCustomVar()">Tambah</button>
+      <button type="button" class="btn g s f0" onclick="addCustomVar()">Tambah</button>
     </div>
   </div>`;
 
   activeGroups.forEach(g => {
-    const gk = g.key;
+    const gk = g.key, eGk = E(gk);
     ed.vrec[gk] = ed.vrec[gk] || {};
     ed.vprice[gk] = ed.vprice[gk] || {};
     const isCustom = gk.startsWith('cv_');
     vh += `<div class="card" style="padding:8px;margin-bottom:8px">
-      <div class="row sp"><b>Varian: ${E(g.label)}</b>${isCustom ? `<button class="btn d s f0" onclick="delCustomVar('${gk}')">Hapus grup</button>` : ''}</div>
+      <div class="row sp"><b>Varian: ${E(g.label)}</b>${isCustom ? `<button type="button" class="btn d s f0" onclick="delCustomVar('${eGk}')">Hapus grup</button>` : ''}</div>
       <div class="mut">Atur tambahan harga (+Rp) atau penyesuaian bahan per pilihan varian:</div>`;
     g.opts.forEach(opt => {
       ed.vrec[gk][opt] = ed.vrec[gk][opt] || [];
       const curVp = ed.vprice[gk][opt] || 0;
+      const eOpt = encodeURIComponent(opt);
       vh += `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--ln)">
         <div class="row sp">
           <u><b>${E(opt)}</b></u>
-          <div class="row f0" style="gap:4px"><span class="mut">+Harga Rp</span><input type="number" value="${curVp || ''}" placeholder="0" style="width:95px;text-align:right" onchange="ed.vprice['${gk}'][${JSON.stringify(opt)}]=+this.value||0"></div>
+          <div class="row f0" style="gap:4px"><span class="mut">+Harga Rp</span><input type="number" value="${curVp || ''}" placeholder="0" style="width:95px;text-align:right" data-gk="${eGk}" data-opt="${eOpt}" onchange="setVarPriceEl(this)"></div>
         </div>`;
       ed.vrec[gk][opt].forEach((r, idx) => {
-        vh += `<div class="row" style="margin:4px 0"><select onchange="ed.vrec['${gk}'][${JSON.stringify(opt)}][${idx}].i=this.value">${S.ing.map(ig => `<option value="${ig.id}" ${ig.id == r.i ? 'selected' : ''}>${E(ig.n)} (${ig.u})</option>`).join('')}</select><input type="number" value="${r.q}" style="max-width:75px" onchange="ed.vrec['${gk}'][${JSON.stringify(opt)}][${idx}].q=+this.value||0"><button class="btn d s f0" onclick="edSync();ed.vrec['${gk}'][${JSON.stringify(opt)}].splice(${idx},1);edR()">×</button></div>`;
+        vh += `<div class="row" style="margin:4px 0"><select data-gk="${eGk}" data-opt="${eOpt}" data-idx="${idx}" onchange="setVarRecIngEl(this)">${S.ing.map(ig => `<option value="${ig.id}" ${ig.id == r.i ? 'selected' : ''}>${E(ig.n)} (${ig.u})</option>`).join('')}</select><input type="number" value="${r.q}" style="max-width:75px" data-gk="${eGk}" data-opt="${eOpt}" data-idx="${idx}" onchange="setVarRecQtyEl(this)"><button type="button" class="btn d s f0" data-gk="${eGk}" data-opt="${eOpt}" data-idx="${idx}" onclick="delVarRecRow(this)">×</button></div>`;
       });
-      vh += `<button class="btn g s" style="margin-top:4px" onclick="edSync();ed.vrec['${gk}'][${JSON.stringify(opt)}].push({i:S.ing[0]?.id,q:1});edR()">+ Bahan khusus ${E(opt)}</button>
+      vh += `<button type="button" class="btn g s" style="margin-top:4px" data-gk="${eGk}" data-opt="${eOpt}" onclick="addVarRecRow(this)">+ Bahan khusus ${E(opt)}</button>
       </div>`;
     });
     vh += `</div>`;
@@ -1579,7 +1642,7 @@ function bootAuth() {
 
 var DB = null, SYN = {}, pt, syncUn = [], syncBad = '', lastShopSig = '';
 const SC = ['ing', 'prod', 'bills', 'sales', 'cash', 'cust', 'ev', 'mov'];
-const dstr = (c, o) => { const x = { ...o }; if (c == 'ing') delete x.st; return JSON.stringify(x); };
+const dstr = (c, o) => { const x = Object.assign({}, o); if (c == 'ing') delete x.st; return JSON.stringify(x); };
 const movSum = () => { const m = {}; S.mov.forEach(x => { m[x.i] = (m[x.i] || 0) + x.q; }); S.sales.forEach(s => { if (s.mv && !s.void) s.mv.forEach(x => { m[x.i] = (m[x.i] || 0) + x.q; }); }); return m; };
 function recalc() { const m = movSum(); S.ing.forEach(g => { if (g.st0 != null) g.st = g.st0 + (m[g.id] || 0); }); }
 function prep() { S.mov.forEach(m => { if (!m.id) m.id = uid(); }); const m = movSum(); S.ing.forEach(g => { if (g.st0 == null) g.st0 = g.st - (m[g.id] || 0); }); }
@@ -1780,4 +1843,3 @@ window.__boot.then(function() {
     </script>
   </body>
 </html>
-
