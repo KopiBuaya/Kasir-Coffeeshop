@@ -724,7 +724,18 @@ var logoAndBt = [
 "afterLogin = async function() { await _afterLogin(); setTimeout(btAutoReconnect, 800); };"
 ].join("\n");
 
-el.textContent = c + "\n" + logoAndBt;
+var autoWake = [
+"document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') setTimeout(btAutoReconnect, 400); });",
+"window.addEventListener('focus', function(){ setTimeout(btAutoReconnect, 400); });",
+"const _btSend = btSend;",
+"btSend = async function(slot, bytes) {",
+"  const sl = (!bt[slot] && slot == 'Struk' && bt.Bar) ? 'Bar' : slot;",
+"  if (!bt[sl] || !bt[sl].dev || !bt[sl].dev.gatt.connected) await btAutoReconnect();",
+"  return _btSend(slot, bytes);",
+"};"
+].join("\n");
+
+el.textContent = c + "\n" + logoAndBt + "\n" + autoWake;
 })();
 </script>
 
