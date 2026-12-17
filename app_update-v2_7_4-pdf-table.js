@@ -415,6 +415,65 @@ function calcTotalMenuHpp(baseCost, overcost) {
   return Math.max(0, Math.round((Number(baseCost) || 0) + (Number(overcost) || 0)));
 }
 
+
+const STORE_BACKUP_KEY_V275 = 'dpawiro_store_settings_backup_v275';
+function readStoreBackupV275() {
+  try {
+    const raw = localStorage.getItem(STORE_BACKUP_KEY_V275);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+function writeStoreBackupV275(stObj) {
+  try {
+    if (!stObj || typeof stObj !== 'object') return;
+    const clean = { ...DEFAULT_STORE, ...stObj };
+    if (clean.logo && String(clean.logo).indexOf('blob:') === 0) {
+      clean.logo = readLogoBackupV273() || '';
+    }
+    localStorage.setItem(STORE_BACKUP_KEY_V275, JSON.stringify(clean));
+    if (clean.logo) writeLogoBackupV273(clean.logo);
+    if (typeof idbPut === 'function') {
+      idbPut('state', 'store_settings', clean);
+    }
+  } catch (_) {}
+}
+function mergeStorePreservingLocal(incomingStore, localStore) {
+  const inc = incomingStore && typeof incomingStore === 'object' ? incomingStore : {};
+  const loc = localStore && typeof localStore === 'object' ? localStore : {};
+  const incUpdated = inc._updatedAt ? Date.parse(inc._updatedAt) : 0;
+  const locUpdated = loc._updatedAt ? Date.parse(loc._updatedAt) : 0;
+  const preferLocal = locUpdated > incUpdated;
+  const merged = preferLocal
+    ? { ...DEFAULT_STORE, ...inc, ...loc }
+    : { ...DEFAULT_STORE, ...loc, ...inc };
+
+  const fields = ['name', 'address', 'phone', 'tiktok', 'instagram', 'footer', 'logo'];
+  for (const f of fields) {
+    const incVal = String(inc[f] ?? '').trim();
+    const locVal = String(loc[f] ?? '').trim();
+    if (preferLocal) {
+      merged[f] = locVal || incVal || merged[f] || '';
+    } else {
+      merged[f] = incVal || locVal || merged[f] || '';
+    }
+  }
+  if (!merged.logo) {
+    merged.logo = readLogoBackupV273() || '';
+  }
+  merged.taxPct = preferLocal
+    ? (loc.taxPct !== undefined ? Number(loc.taxPct) || 0 : Number(inc.taxPct) || 0)
+    : (inc.taxPct !== undefined ? Number(inc.taxPct) || 0 : Number(loc.taxPct) || 0);
+  merged.servicePct = preferLocal
+    ? (loc.servicePct !== undefined ? Number(loc.servicePct) || 0 : Number(inc.servicePct) || 0)
+    : (inc.servicePct !== undefined ? Number(inc.servicePct) || 0 : Number(loc.servicePct) || 0);
+  merged._updatedAt = locUpdated > incUpdated ? loc._updatedAt : (inc._updatedAt || loc._updatedAt || new Date().toISOString());
+  return merged;
+}
+
 const LOGO_BACKUP_KEY_V273 = 'dpawiro_store_logo_backup_v273';
 function readLogoBackupV273() {
   try {
@@ -938,24 +997,30 @@ async function syncFromFirestore(silent = false) {
         ? preferredOutletId
         : (data.activeOutletId || state.outlets[0]?.id || 'out_pusat');
 
+      const localStoreBackup = readStoreBackupV275();
+      const prevStoreBeforeSync = {
+        ...DEFAULT_STORE,
+        ...(localStoreBackup || {}),
+        ...(state.store || {})
+      };
+      if (!prevStoreBeforeSync.logo) {
+        prevStoreBeforeSync.logo = readLogoBackupV273() || '';
+      }
+
       if (state.outletData && state.outletData[targetId]) {
-        const prevLogo = state.store?.logo || readLogoBackupV273();
         hydrateOutletData(targetId);
-        if (!state.store.logo && prevLogo) {
-          state.store.logo = prevLogo;
-          writeLogoBackupV273(prevLogo);
-          snapshotCurrentOutletData();
-        }
+        state.store = mergeStorePreservingLocal(state.store, prevStoreBeforeSync);
+        if (state.store.logo) writeLogoBackupV273(state.store.logo);
+        writeStoreBackupV275(state.store);
+        snapshotCurrentOutletData();
       } else {
         if (data.store && typeof data.store === 'object') {
-          const keepLogo = state.store?.logo || readLogoBackupV273();
-          state.store = { ...DEFAULT_STORE, ...data.store };
-          if (!state.store.logo && keepLogo) {
-            state.store.logo = keepLogo;
-          } else if (state.store.logo) {
-            writeLogoBackupV273(state.store.logo);
-          }
+          state.store = mergeStorePreservingLocal(data.store, prevStoreBeforeSync);
+        } else {
+          state.store = mergeStorePreservingLocal(state.store, prevStoreBeforeSync);
         }
+        if (state.store.logo) writeLogoBackupV273(state.store.logo);
+        writeStoreBackupV275(state.store);
         if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
         if (Array.isArray(data.menu) && data.menu.length) state.menu = data.menu;
         if (Array.isArray(data.orders)) state.orders = data.orders;
@@ -1975,9 +2040,12 @@ function showReceipt(orderId) {
   if (!ord) return;
   const dt = new Date(ord.time).toLocaleString('id-ID');
   const rows = ord.items.map((it) => `
-    <div class="ln">
-      <div><strong>${esc(it.name)}</strong><div class="mut">${it.qty} x ${rp(it.price)}</div></div>
-      <strong>${rp(it.qty * it.price)}</strong>
+    <div class="ln" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px dashed var(--ln)">
+      <div style="text-align:left;flex:1;min-width:0">
+        <strong style="font-size:14px">${esc(it.name)}</strong>
+        <div class="mut" style="font-size:12.5px">${it.qty} x ${rp(it.price)}</div>
+      </div>
+      <strong style="font-size:14px;text-align:right;white-space:nowrap">${rp(it.qty * it.price)}</strong>
     </div>
   `).join('');
 
@@ -2601,38 +2669,82 @@ function handleStoreLogoFile(e) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    const dataUrl = String(reader.result || '');
-    const inp = document.getElementById('stLogo');
-    if (inp) inp.value = dataUrl;
-    state.store.logo = dataUrl;
-    writeLogoBackupV273(dataUrl);
-    saveLocalState();
-    if (typeof syncToFirestore === 'function') syncToFirestore(true);
-    render();
-    toast('Logo struk dimuat & disimpan');
+    const rawUrl = String(reader.result || '');
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxSide = 360;
+        let w = img.width || maxSide;
+        let h = img.height || maxSide;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, w);
+        canvas.height = Math.max(1, h);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/png', 0.9);
+        const inp = document.getElementById('stLogo');
+        if (inp) inp.value = dataUrl;
+        state.store = {
+          ...DEFAULT_STORE,
+          ...(state.store || {}),
+          logo: dataUrl,
+          _updatedAt: new Date().toISOString()
+        };
+        writeLogoBackupV273(dataUrl);
+        writeStoreBackupV275(state.store);
+        applyActiveOutletToStore();
+        saveLocalState();
+        if (typeof syncToFirestore === 'function') syncToFirestore(true);
+        render();
+        toast('Logo struk dimuat & disimpan');
+      } catch (_) {
+        state.store.logo = rawUrl;
+        state.store._updatedAt = new Date().toISOString();
+        writeLogoBackupV273(rawUrl);
+        writeStoreBackupV275(state.store);
+        saveLocalState();
+        render();
+        toast('Logo struk dimuat');
+      }
+    };
+    img.src = rawUrl;
   };
   reader.readAsDataURL(file);
 }
 
 async function saveStoreSettings(e) {
-  e.preventDefault();
-  const nextLogoV273 = (document.getElementById('stLogo')?.value || '').trim();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const nextLogoV273 = (document.getElementById('stLogo')?.value || '').trim() || state.store?.logo || readLogoBackupV273() || '';
   writeLogoBackupV273(nextLogoV273);
   state.store = {
-    name: (document.getElementById('stName')?.value || "D'PAWIRO").trim(),
+    ...DEFAULT_STORE,
+    ...(state.store || {}),
+    name: (document.getElementById('stName')?.value ?? state.store?.name ?? "D'PAWIRO").trim() || "D'PAWIRO",
     logo: nextLogoV273,
-    address: (document.getElementById('stAddr')?.value || '').trim(),
-    phone: (document.getElementById('stPhone')?.value || '').trim(),
-    tiktok: (document.getElementById('stTiktok')?.value || '').trim(),
-    instagram: (document.getElementById('stInstagram')?.value || '').trim(),
-    footer: (document.getElementById('stFooter')?.value || '').trim(),
-    taxPct: Math.max(0, Number(document.getElementById('stTax')?.value || 0)),
-    servicePct: Math.max(0, Number(document.getElementById('stService')?.value || 0))
+    address: (document.getElementById('stAddr')?.value ?? state.store?.address ?? '').trim(),
+    phone: (document.getElementById('stPhone')?.value ?? state.store?.phone ?? '').trim(),
+    tiktok: (document.getElementById('stTiktok')?.value ?? state.store?.tiktok ?? '').trim(),
+    instagram: (document.getElementById('stInstagram')?.value ?? state.store?.instagram ?? '').trim(),
+    footer: (document.getElementById('stFooter')?.value ?? state.store?.footer ?? '').trim(),
+    taxPct: Math.max(0, Number(document.getElementById('stTax')?.value ?? state.store?.taxPct ?? 0)),
+    servicePct: Math.max(0, Number(document.getElementById('stService')?.value ?? state.store?.servicePct ?? 0)),
+    _updatedAt: new Date().toISOString()
   };
+  writeStoreBackupV275(state.store);
+  applyActiveOutletToStore();
   saveLocalState();
-  await syncToFirestore();
+  await syncToFirestore(false);
   render();
-  toast('Pengaturan toko disimpan');
+  toast('Pengaturan struk & toko disimpan');
 }
 
 async function addExpense(e) {
@@ -4747,15 +4859,15 @@ async function printStationDirectOrBrowser(orderId, stationMode) {
       ];
       for (const it of itemsToShow) {
         if (stationMode === 'dapur' || stationMode === 'bar') {
-          lines.push(`${it.qty}x ${it.name}`);
+          lines.push({ left: `${it.qty}x ${it.name}`, right: '' });
         } else {
-          lines.push(`${it.name}`);
-          lines.push(`  ${it.qty} x ${rp(it.price)} = ${rp(it.qty * it.price)}`);
+          lines.push({ left: `${it.name}`, right: `${rp(it.qty * it.price)}` });
+          lines.push({ left: `  ${it.qty} x ${rp(it.price)}`, right: '' });
         }
       }
       if (stationMode === 'tagihan' || stationMode === 'pesanan') {
         lines.push('--------------------------------');
-        lines.push(`TOTAL: ${rp(ord.total)}`);
+        lines.push({ left: 'TOTAL', right: `${rp(ord.total)}` });
       }
 
       const bytes = buildEscPosReceiptBytes(lines);
@@ -4797,30 +4909,6 @@ async function addPrinterDevice(e) {
   await syncToFirestore();
   render();
   toast('Printer ditambahkan');
-}
-
-async function toggleReconnectPrinter(id) {
-  const p = state.printers.find((x) => x.id === id);
-  if (!p) return;
-  p.reconnecting = true;
-  p.enabled = true;
-  p.lastReconnectAt = new Date().toISOString();
-  saveLocalState();
-  render();
-
-  try {
-    if (String(p.connection || '').toLowerCase().includes('bluetooth') && navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function') {
-      toast(`Menghubungkan ulang ${p.name}...`);
-    }
-  } catch (_) {}
-
-  await new Promise((r) => setTimeout(r, 350));
-  p.reconnecting = false;
-  p.connected = true;
-  saveLocalState();
-  await syncToFirestore();
-  render();
-  toast(`Koneksi ${p.name} disegarkan / siap cetak`);
 }
 
 async function togglePrinterDevice(id) {
