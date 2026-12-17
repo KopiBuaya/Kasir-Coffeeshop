@@ -25,44 +25,126 @@
     } catch (_) {}
   }
 
-  function formatEscPosLeftRight(leftText, rightText, width = 32) {
-    const l = String(leftText ?? '');
-    const r = String(rightText ?? '');
-    if (!r) return l.slice(0, width);
-    if (l.length + r.length + 1 <= width) {
-      return l + ' '.repeat(width - l.length - r.length) + r;
+  // Ubah teks ke ASCII murni supaya lebar tiap karakter pasti 1 kolom
+  // (karakter seperti • – ’ é atau spasi khusus bisa merusak perataan di printer thermal)
+  function toPrinterText(s) {
+    return String(s ?? '')
+      .replace(/[\u2018\u2019\u201B]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2013\u2014\u2212]/g, '-')
+      .replace(/[\u2022\u00B7\u25CF]/g, '-')
+      .replace(/\u00D7/g, 'x')
+      .replace(/\u2026/g, '...')
+      .replace(/[\u00A0\u202F\u2007\u2009]/g, ' ')
+      .replace(/[\r\n\t]+/g, ' ')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\x20-\x7E]/g, '');
+  }
+
+  // Bungkus teks per kata agar tidak melebihi lebar kertas. hang = indent baris lanjutan.
+  function wrapEscPosText(text, width, hang = 0) {
+    const src = toPrinterText(text).replace(/\s+$/g, '');
+    if (!src) return [''];
+    const out = [];
+    let line = '';
+    const indent = ' '.repeat(Math.min(hang, Math.floor(width / 2)));
+    const push = () => { out.push(line); line = indent; };
+    for (const word of src.split(' ')) {
+      let w = word;
+      if (!w && !line.trim()) { line += ' '; continue; }
+      if (!w) { if (line.length < width) line += ' '; continue; }
+      const sep = (line.trim().length === 0) ? '' : ' ';
+      if ((line + sep + w).length <= width) { line += sep + w; continue; }
+      if (line.trim().length) push();
+      while (w.length > width - line.length) {
+        const room = width - line.length;
+        line += w.slice(0, room);
+        w = w.slice(room);
+        push();
+      }
+      line += w;
     }
-    return l.slice(0, width) + '\n' + ' '.repeat(Math.max(0, width - r.length)) + r;
+    if (line.trim().length || !out.length) out.push(line);
+    return out.map((l) => l.replace(/\s+$/g, ''));
+  }
+
+  function padCenter(s, width) {
+    const gap = Math.max(0, width - s.length);
+    return ' '.repeat(Math.floor(gap / 2)) + s;
+  }
+
+  function padRight(s, width) {
+    return ' '.repeat(Math.max(0, width - s.length)) + s;
+  }
+
+  // Kiri + kanan dalam satu baris; jika kiri terlalu panjang, kiri dibungkus dan kanan ditaruh di baris terakhir
+  function formatEscPosLeftRight(leftText, rightText, width = 32) {
+    const l = toPrinterText(leftText);
+    const r = toPrinterText(rightText);
+    if (!r) return wrapEscPosText(l, width);
+    if (!l.trim()) return [padRight(r, width)];
+    if (l.length + r.length + 1 <= width) {
+      return [l + ' '.repeat(width - l.length - r.length) + r];
+    }
+    const lead = (l.match(/^\s*/) || [''])[0].length;
+    const rows = wrapEscPosText(l, width - r.length - 1, lead);
+    const last = rows.pop();
+    if (last.length + r.length + 1 <= width) {
+      rows.push(last + ' '.repeat(width - last.length - r.length) + r);
+    } else {
+      rows.push(last, padRight(r, width));
+    }
+    return rows;
+  }
+
+  // Baris "Label : nilai" -> baris lanjutan menjorok sejajar nilai
+  function autoHang(text) {
+    const m = String(text).match(/^[A-Za-z\/ ]{1,9}:\s+/);
+    return m ? m[0].length : 0;
   }
 
   function buildEscPosReceiptBytes(lines = [], width = 32) {
-    const encoder = new TextEncoder();
     const chunks = [];
-    chunks.push(new Uint8Array([0x1b, 0x40])); // ESC @ (Initialize)
-    chunks.push(new Uint8Array([0x1b, 0x21, 0x00])); // Normal font
-    chunks.push(new Uint8Array([0x1b, 0x61, 0x00])); // Left align
+    const add = (u8) => chunks.push(u8);
+    const asciiBytes = (s) => {
+      const u = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0x7f;
+      return u;
+    };
+    const emit = (rows, bold = false) => {
+      if (bold) add(new Uint8Array([0x1b, 0x45, 0x01]));
+      for (const row of rows) add(asciiBytes(row + '\n'));
+      if (bold) add(new Uint8Array([0x1b, 0x45, 0x00]));
+    };
+
+    add(new Uint8Array([0x1b, 0x40]));       // ESC @  : reset
+    add(new Uint8Array([0x1b, 0x74, 0x00])); // ESC t 0: code page PC437
+    add(new Uint8Array([0x1b, 0x4d, 0x00])); // ESC M 0: font A (32 kolom di 58mm)
+    add(new Uint8Array([0x1b, 0x21, 0x00])); // font normal
+    add(new Uint8Array([0x1b, 0x32]));       // jarak baris standar
+    add(new Uint8Array([0x1b, 0x61, 0x00])); // rata kiri (perataan lain dibuat manual dgn spasi)
 
     for (const entry of lines) {
       if (entry && typeof entry === 'object' && ('left' in entry || 'right' in entry)) {
-        if (entry.bold) chunks.push(new Uint8Array([0x1b, 0x45, 0x01]));
-        const lineStr = formatEscPosLeftRight(entry.left || '', entry.right || '', width);
-        chunks.push(encoder.encode(lineStr + '\n'));
-        if (entry.bold) chunks.push(new Uint8Array([0x1b, 0x45, 0x00]));
+        emit(formatEscPosLeftRight(entry.left || '', entry.right || '', width), !!entry.bold);
       } else if (entry && typeof entry === 'object' && 'text' in entry) {
-        const alignCmd = entry.align === 'center' ? 0x01 : (entry.align === 'right' ? 0x02 : 0x00);
-        chunks.push(new Uint8Array([0x1b, 0x61, alignCmd]));
-        if (entry.bold) chunks.push(new Uint8Array([0x1b, 0x45, 0x01]));
-        chunks.push(encoder.encode(String(entry.text) + '\n'));
-        if (entry.bold) chunks.push(new Uint8Array([0x1b, 0x45, 0x00]));
-        chunks.push(new Uint8Array([0x1b, 0x61, 0x00]));
+        const hang = entry.hang != null ? entry.hang : (entry.align ? 0 : autoHang(entry.text));
+        let rows = wrapEscPosText(entry.text, width, hang);
+        if (entry.align === 'center') rows = rows.map((r) => padCenter(r, width));
+        else if (entry.align === 'right') rows = rows.map((r) => padRight(r, width));
+        emit(rows, !!entry.bold);
       } else {
         const rawLine = String(entry);
-        const outLine = /^[-=]+$/.test(rawLine) ? rawLine[0].repeat(width) : rawLine;
-        chunks.push(encoder.encode(outLine + '\n'));
+        if (/^[-=]+$/.test(rawLine)) {
+          emit([rawLine[0].repeat(width)]);
+        } else {
+          emit(wrapEscPosText(rawLine, width, autoHang(rawLine)));
+        }
       }
     }
 
-    chunks.push(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]));
+    add(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]));
     const totalLen = chunks.reduce((acc, arr) => acc + arr.length, 0);
     const out = new Uint8Array(totalLen);
     let offset = 0;
