@@ -1,4 +1,4 @@
-/* D'PAWIRO Kasir - app_update-v2_7.js (Simpan Bill / Langsung Bayar, Pelanggan & 4 Jenis Diskon, Kelola Menu vs Laporan Terpisah) */
+/* D'PAWIRO Kasir - app_update-v2_8.js - tema Kopi + tata letak baru (Simpan Bill / Langsung Bayar, Pelanggan & 4 Jenis Diskon, Kelola Menu vs Laporan Terpisah) */
 const CFG_KEY = 'dpawiro_firebase_config_v1';
 const STATE_KEY = 'dpawiro_kasir_state_v1';
 const THEME_KEY = 'dpawiro_kasir_theme_v1';
@@ -253,9 +253,9 @@ function hydrateOutletData(outletId) {
       menu: cloneJson(state.menu || []),
       ingredients: cloneJson(state.ingredients || []),
       recipes: cloneJson(state.recipes || {}),
-    variantExtraRecipes: cloneJson(state.variantExtraRecipes || {}),
-    variantRecipes: cloneJson(state.variantRecipes || {}),
-    variantCostOverrides: cloneJson(state.variantCostOverrides || {}),
+      variantExtraRecipes: cloneJson(state.variantExtraRecipes || {}),
+      variantRecipes: cloneJson(state.variantRecipes || {}),
+      variantCostOverrides: cloneJson(state.variantCostOverrides || {}),
       printers: cloneJson(state.printers || DEFAULT_PRINTERS),
       customers: cloneJson(state.customers || DEFAULT_CUSTOMERS),
       menuDiscounts: cloneJson(state.menuDiscounts || {}),
@@ -272,7 +272,13 @@ function hydrateOutletData(outletId) {
   const bucket = state.outletData[outletId];
   state.activeOutletId = outletId;
   const keepLogoHydrate = state.store?.logo || bucket.store?.logo || readLogoBackupV273();
-  state.store = { ...DEFAULT_STORE, ...(bucket.store || {}) };
+  const backupStore = readStoreBackupV275();
+  const prevStore = state.store && typeof state.store === 'object' ? state.store : {};
+  const bucketStore = bucket.store && typeof bucket.store === 'object' ? bucket.store : {};
+  const preferPrev = (prevStore._updatedAt ? Date.parse(prevStore._updatedAt) : 0) >= (bucketStore._updatedAt ? Date.parse(bucketStore._updatedAt) : 0);
+  state.store = preferPrev
+    ? mergeStorePreservingLocal(prevStore, { ...(backupStore || {}), ...bucketStore })
+    : mergeStorePreservingLocal(bucketStore, { ...(backupStore || {}), ...prevStore });
   if (!state.store.logo && keepLogoHydrate) {
     state.store.logo = keepLogoHydrate;
   }
@@ -280,9 +286,9 @@ function hydrateOutletData(outletId) {
     writeLogoBackupV273(state.store.logo);
   }
   if (out) {
-    state.store.name = out.name || state.store.name;
-    if (out.address !== undefined) state.store.address = out.address;
-    if (out.phone !== undefined) state.store.phone = out.phone;
+    state.store.name = state.store.name || out.name || "D'PAWIRO";
+    if (out.address !== undefined && !String(state.store.address || '').trim()) state.store.address = out.address;
+    if (out.phone !== undefined && !String(state.store.phone || '').trim()) state.store.phone = out.phone;
   }
   state.categories = Array.isArray(bucket.categories) ? cloneJson(bucket.categories) : ['Kopi', 'Minuman', 'Makanan', 'Camilan'];
   state.menu = Array.isArray(bucket.menu) ? cloneJson(bucket.menu) : [];
@@ -321,9 +327,11 @@ function applyActiveOutletToStore() {
   const out = getActiveOutlet();
   if (!out) return;
   state.activeOutletId = out.id;
-  state.store.name = out.name || state.store.name;
-  if (out.address !== undefined) state.store.address = out.address;
-  if (out.phone !== undefined) state.store.phone = out.phone;
+  if (state.store && typeof state.store === 'object') {
+    state.store.name = state.store.name || out.name || "D'PAWIRO";
+    if (out.address !== undefined && !String(state.store.address || '').trim()) state.store.address = out.address;
+    if (out.phone !== undefined && !String(state.store.phone || '').trim()) state.store.phone = out.phone;
+  }
   snapshotCurrentOutletData();
 }
 
@@ -415,7 +423,6 @@ function calcTotalMenuHpp(baseCost, overcost) {
   return Math.max(0, Math.round((Number(baseCost) || 0) + (Number(overcost) || 0)));
 }
 
-
 const STORE_BACKUP_KEY_V275 = 'dpawiro_store_settings_backup_v275';
 function readStoreBackupV275() {
   try {
@@ -427,6 +434,7 @@ function readStoreBackupV275() {
     return null;
   }
 }
+
 function writeStoreBackupV275(stObj) {
   try {
     if (!stObj || typeof stObj !== 'object') return;
@@ -441,6 +449,7 @@ function writeStoreBackupV275(stObj) {
     }
   } catch (_) {}
 }
+
 function mergeStorePreservingLocal(incomingStore, localStore) {
   const inc = incomingStore && typeof incomingStore === 'object' ? incomingStore : {};
   const loc = localStore && typeof localStore === 'object' ? localStore : {};
@@ -453,16 +462,22 @@ function mergeStorePreservingLocal(incomingStore, localStore) {
 
   const fields = ['name', 'address', 'phone', 'tiktok', 'instagram', 'footer', 'logo'];
   for (const f of fields) {
+    const incHasKey = Object.prototype.hasOwnProperty.call(inc, f);
+    const locHasKey = Object.prototype.hasOwnProperty.call(loc, f);
     const incVal = String(inc[f] ?? '').trim();
     const locVal = String(loc[f] ?? '').trim();
     if (preferLocal) {
-      merged[f] = locVal || incVal || merged[f] || '';
+      merged[f] = locHasKey ? locVal : (incHasKey ? incVal : (merged[f] || ''));
     } else {
-      merged[f] = incVal || locVal || merged[f] || '';
+      merged[f] = incHasKey ? incVal : (locHasKey ? locVal : (merged[f] || ''));
     }
   }
   if (!merged.logo) {
-    merged.logo = readLogoBackupV273() || '';
+    const hasExplicitClear = (preferLocal && Object.prototype.hasOwnProperty.call(loc, 'logo') && !String(loc.logo || '').trim())
+      || (!preferLocal && Object.prototype.hasOwnProperty.call(inc, 'logo') && !String(inc.logo || '').trim());
+    if (!hasExplicitClear) {
+      merged.logo = readLogoBackupV273() || '';
+    }
   }
   merged.taxPct = preferLocal
     ? (loc.taxPct !== undefined ? Number(loc.taxPct) || 0 : Number(inc.taxPct) || 0)
@@ -492,6 +507,30 @@ function writeLogoBackupV273(val) {
       localStorage.removeItem(LOGO_BACKUP_KEY_V273);
     }
   } catch (_) {}
+}
+
+function getEffectiveStoreSettings() {
+  const backup = readStoreBackupV275();
+  const activeOut = typeof getActiveOutlet === 'function' ? getActiveOutlet() : null;
+  const bucketStore = (activeOut && state.outletData && state.outletData[activeOut.id] && state.outletData[activeOut.id].store)
+    ? state.outletData[activeOut.id].store
+    : null;
+
+  const merged = {
+    ...DEFAULT_STORE,
+    ...(backup || {}),
+    ...(bucketStore || {}),
+    ...(state.store || {})
+  };
+
+  if (!merged.logo) {
+    const explicitEmpty = (state.store && Object.prototype.hasOwnProperty.call(state.store, 'logo') && !String(state.store.logo || '').trim())
+      || (bucketStore && Object.prototype.hasOwnProperty.call(bucketStore, 'logo') && !String(bucketStore.logo || '').trim());
+    if (!explicitEmpty) {
+      merged.logo = readLogoBackupV273() || '';
+    }
+  }
+  return merged;
 }
 
 let state = loadLocalState();
@@ -536,10 +575,11 @@ function loadLocalState() {
         reportType: parsed.reportType || 'semua',
         reportPeriod: parsed.reportPeriod || 'semua',
         store: (function() {
-          const m = { ...DEFAULT_STORE, ...(parsed.store || {}) };
+          const bkStore = readStoreBackupV275() || {};
+          const m = { ...DEFAULT_STORE, ...bkStore, ...(parsed.store || {}) };
           if (!m.logo) {
-            const bk = readLogoBackupV273();
-            if (bk) m.logo = bk;
+            const bkLogo = readLogoBackupV273();
+            if (bkLogo) m.logo = bkLogo;
           }
           return m;
         })(),
@@ -570,6 +610,12 @@ function loadLocalState() {
       };
     }
   } catch (_) {}
+  const bkStore = readStoreBackupV275() || {};
+  const initStore = { ...DEFAULT_STORE, ...bkStore };
+  if (!initStore.logo) {
+    const bkLogo = readLogoBackupV273();
+    if (bkLogo) initStore.logo = bkLogo;
+  }
   return {
     tab: 'kasir',
     cat: 'Semua',
@@ -591,7 +637,7 @@ function loadLocalState() {
     printLogs: [],
     reportType: 'semua',
     reportPeriod: 'semua',
-    store: { ...DEFAULT_STORE },
+    store: initStore,
     outlets: DEFAULT_OUTLETS.map((o) => ({ ...o })),
     activeOutletId: 'out_pusat',
     outletData: {},
@@ -676,30 +722,30 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #ffffff;
+      --bg: #faf6f1;
       --sf: #ffffff;
-      --tx: #000000;
-      --mut: #222222;
-      --ln: #000000;
-      --pri: #000000;
-      --pri-2: #1a1a1a;
-      --pri-soft: #f2f2f2;
-      --ok: #000000;
-      --bad: #000000;
-      --warn: #000000;
+      --tx: #2b2118;
+      --mut: #6b5d51;
+      --ln: #e3d8cc;
+      --pri: #8c4f2b;
+      --pri-2: #733e20;
+      --pri-soft: #f3e6da;
+      --ok: #3d7a52;
+      --bad: #c0392b;
+      --warn: #b45309;
     }
     html[data-theme="dark"] {
-      --bg: #000000;
-      --sf: #000000;
-      --tx: #ffffff;
-      --mut: #e5e5e5;
-      --ln: #ffffff;
-      --pri: #ffffff;
-      --pri-2: #e5e5e5;
-      --pri-soft: #1a1a1a;
-      --ok: #ffffff;
-      --bad: #ffffff;
-      --warn: #ffffff;
+      --bg: #1a1512;
+      --sf: #241e19;
+      --tx: #f1e8df;
+      --mut: #b3a496;
+      --ln: #3b3129;
+      --pri: #e0a176;
+      --pri-2: #cf8c5e;
+      --pri-soft: #33271f;
+      --ok: #8fcf9f;
+      --bad: #f08a7e;
+      --warn: #f2c46d;
     }
     body {
       background: var(--bg);
@@ -813,7 +859,7 @@ function ensureKasirStyles() {
       cursor: pointer;
       color: var(--tx);
     }
-    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(217, 30, 74, 0.08); }
+    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(140, 79, 43, 0.16); }
     .var-box {
       margin-top: 12px;
       padding: 12px;
@@ -857,6 +903,111 @@ function ensureKasirStyles() {
       min-height: 44px;
       cursor: pointer;
     }
+
+    /* ===== Tata letak v2.9 ===== */
+    :root { --hd-h: 52px; --nav-h: 62px; --sab: env(safe-area-inset-bottom, 0px); }
+    html { -webkit-tap-highlight-color: transparent; }
+    #hd { height: var(--hd-h); padding: 0 14px; border-bottom: 1px solid var(--ln); }
+    #hd .brand { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+    #hd .brand b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hd .brand span { font-size: 11px; color: var(--mut); }
+    #hd .hbtn { border: 1px solid var(--ln); background: var(--sf); color: var(--tx); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    #v { max-width: 1400px; padding: 12px 12px calc(var(--nav-h) + var(--sab) + 90px); }
+
+    #nav { position: fixed; z-index: 50; display: flex; background: var(--sf); border-top: 1px solid var(--ln); }
+    #nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--mut); font-size: 11px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+    #nav button .ic { font-size: 20px; line-height: 1; }
+    #nav button.on { color: var(--pri); background: var(--pri-soft); }
+
+    .kasir-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+    .menu-tools { position: sticky; top: var(--hd-h); z-index: 20; background: var(--bg); padding: 8px 0 8px; margin: -4px 0 4px; }
+    .menu-tools input[type=search] { height: 44px; border-radius: 12px; font-size: 16px; padding-left: 14px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips .btn { flex: 0 0 auto; border-radius: 999px; padding: 7px 14px; font-size: 13px; white-space: nowrap; }
+
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
+    .pr { min-height: 104px; padding: 12px; gap: 3px; justify-content: space-between; border-radius: 14px; }
+    .pr:active { transform: scale(0.98); }
+    .pr .nm { font-weight: 700; font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pr .pc { font-weight: 800; font-size: 15px; color: var(--pri); }
+    .pr .mt { font-size: 11.5px; color: var(--mut); }
+    .pr .badge { align-self: flex-start; }
+
+    details.fold { background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; margin-top: 8px; }
+    details.fold > summary { list-style: none; cursor: pointer; padding: 11px 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    details.fold > summary::-webkit-details-marker { display: none; }
+    details.fold > summary::after { content: "▾"; color: var(--mut); transition: transform .15s; }
+    details.fold[open] > summary::after { transform: rotate(180deg); }
+    details.fold .fold-in { padding: 0 12px 12px; }
+
+    #cart { padding: 0; border-radius: 14px; }
+    #cart .cart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border-bottom: 1px solid var(--ln); }
+    #cart .cart-head h2 { margin: 0; font-size: 17px; }
+    #cart .cart-body { padding: 4px 12px 12px; }
+    #cart .cart-foot { padding: 10px 12px calc(10px + 0px); background: var(--sf); border-top: 1px solid var(--ln); border-radius: 0 0 14px 14px; }
+    #cart .cart-foot .btns { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; margin-top: 8px; }
+    #cart .cart-foot .btn { min-height: 46px; font-size: 15px; }
+    #cart .sec-t { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); margin: 14px 0 6px; }
+    #cart .ln { padding: 10px 0; }
+    #cart .ln .nm { font-weight: 700; }
+    #cart .ln .lt { font-weight: 700; white-space: nowrap; }
+    #cart .qty { gap: 8px; }
+    #cart .qty button { width: 36px; height: 36px; font-size: 18px; border-radius: 10px; }
+    #cart .qty span { min-width: 20px; text-align: center; font-weight: 800; }
+    #cart .seg { display: flex; gap: 6px; }
+    #cart .seg .btn { flex: 1; min-height: 40px; border-radius: 10px; }
+    #cart .tot { font-size: 22px; }
+    #cart .sum { background: var(--pri-soft); border-radius: 10px; padding: 8px 10px; margin-top: 10px; }
+    #cart input, #cart select { height: 42px; font-size: 16px; border-radius: 10px; }
+    #cart .chipsw { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    #cart .chipsw .btn { border-radius: 999px; }
+    #cart .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { min-height: 38px; }
+    .btn.s { min-height: 32px; }
+
+    #bar { left: 0; right: 0; bottom: calc(var(--nav-h) + var(--sab)); background: transparent; border: 0; padding: 0 12px 8px; z-index: 55; pointer-events: none; }
+    #barb { pointer-events: auto; min-height: 50px; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.22); font-size: 15px; }
+
+    .subnav { position: sticky; top: var(--hd-h); z-index: 20; padding: 6px 8px; }
+    .subnav .chips { padding: 0; }
+
+    @media (max-width: 700px) {
+      #nav { left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--sab)); padding-bottom: var(--sab); }
+      #cart .cart-foot { position: sticky; bottom: calc(var(--nav-h) + var(--sab)); z-index: 30; box-shadow: 0 -6px 14px rgba(0,0,0,.08); }
+      #m { align-items: flex-end; padding: 0; }
+      #mb { max-width: none; border-radius: 18px 18px 0 0; max-height: 92vh; padding-bottom: calc(16px + var(--sab)); }
+    }
+    @media (min-width: 701px) {
+      :root { --nav-w: 84px; }
+      #nav { top: 0; bottom: 0; left: 0; width: var(--nav-w); flex-direction: column; justify-content: flex-start; gap: 4px; padding: 10px 6px; border-top: 0; border-right: 1px solid var(--ln); }
+      #nav button { flex: 0 0 auto; height: 68px; border-radius: 12px; }
+      #hd, #v { margin-left: var(--nav-w); }
+      #hd { padding: 0 20px; }
+      #v { padding: 14px 20px 30px; }
+      #bar { display: none !important; }
+      .kasir-wrap { grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; }
+      #cart { position: sticky; top: calc(var(--hd-h) + 12px); max-height: calc(100vh - var(--hd-h) - 24px); display: flex; flex-direction: column; overflow: hidden; }
+      #cart .cart-body { overflow-y: auto; flex: 1 1 auto; }
+      #cart .cart-foot { flex: 0 0 auto; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+      .menu-tools { top: var(--hd-h); }
+    }
+    @media (min-width: 701px) and (max-width: 1000px) {
+      .kasir-wrap { grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+      #v { padding: 12px 14px 24px; }
+    }
+    @media (min-width: 701px) and (max-height: 520px) {
+      :root { --hd-h: 44px; --nav-w: 64px; }
+      #nav button { height: 56px; font-size: 10px; }
+      #nav button .ic { font-size: 18px; }
+      #cart .cart-head { padding: 8px 12px; }
+      #cart .cart-foot { padding: 8px 12px; }
+      #cart .cart-foot .btn { min-height: 40px; }
+      #cart .tot { font-size: 19px; }
+    }
+    @media print { #nav, #hd, #bar { display: none !important; } }
   `;
   document.head.appendChild(st);
 }
@@ -1028,7 +1179,6 @@ async function syncFromFirestore(silent = false) {
         if (Array.isArray(data.stockLogs)) state.stockLogs = data.stockLogs;
         if (Array.isArray(data.ingredients)) state.ingredients = data.ingredients;
         if (data.recipes && typeof data.recipes === 'object') state.recipes = data.recipes;
-        if (data.variantExtraRecipes && typeof data.variantExtraRecipes === 'object') state.variantExtraRecipes = data.variantExtraRecipes;
         if (data.variantExtraRecipes && typeof data.variantExtraRecipes === 'object') state.variantExtraRecipes = data.variantExtraRecipes;
         if (Array.isArray(data.printers) && data.printers.length) state.printers = data.printers;
         if (Array.isArray(data.customers) && data.customers.length) state.customers = data.customers;
@@ -1521,7 +1671,7 @@ async function saveGlobalDiscountSetting(e) {
 
 /* --- KERANJANG, SIMPAN BILL & BAYAR --- */
 function isMobileKasirScreen() {
-  return typeof window !== 'undefined' && window.innerWidth <= 820;
+  return typeof window !== 'undefined' && window.innerWidth <= 700;
 }
 
 function setMobileCartView(showCart) {
@@ -1532,7 +1682,6 @@ function setMobileCartView(showCart) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
-
 
 function updateCashChangePreview(total) {
   const el = document.getElementById('kasirChangeVal');
@@ -1567,7 +1716,6 @@ function getQuickCashSuggestions(total) {
     .sort((a, b) => a - b)
     .slice(0, 8);
 }
-
 
 function getAvailableMenuStock(item) {
   return Math.max(0, Number(item?.stock ?? 0));
@@ -1715,11 +1863,10 @@ function clearCart(keepBillRef = false) {
 }
 
 function calcTotals() {
+  const st = getEffectiveStoreSettings();
   const subtotal = state.cart.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 0), 0);
 
-  // 1. Diskon per menu
   let menuDisc = 0;
-  // 2. Diskon per kategori (dihitung atas sisa setelah diskon per menu)
   const catSubtotals = {};
   const catAfterMenu = {};
 
@@ -1736,6 +1883,14 @@ function calcTotals() {
   }
 
   let catDisc = 0;
+  for (const [, remAmt] of Object.entries(catAfterMenu)) {
+    const cd = state.categoryDiscounts?.[Object.keys(catAfterMenu).find((k) => catAfterMenu[k] === remAmt)];
+    if (cd) {
+      catDisc += computeDiscountAmount(remAmt, cd.type, cd.value);
+    }
+  }
+  // Hitung diskon per kategori secara akurat per key agar dua kategori dengan nominal sama tidak tertukar
+  catDisc = 0;
   for (const [catName, remAmt] of Object.entries(catAfterMenu)) {
     const cd = state.categoryDiscounts?.[catName];
     if (cd) {
@@ -1745,19 +1900,17 @@ function calcTotals() {
 
   const afterItemCatDisc = Math.max(0, subtotal - menuDisc - catDisc);
 
-  // 3. Diskon khusus pelanggan
   const custObj = getSelectedCustomerObj();
   const custDisc = custObj ? computeDiscountAmount(afterItemCatDisc, custObj.discountType, custObj.discountValue) : 0;
 
-  // 4. Diskon keseluruhan (pengaturan kelola) + diskon manual transaksi di kasir
   const gd = state.globalDiscount || DEFAULT_GLOBAL_DISCOUNT;
   const globalDisc = computeDiscountAmount(Math.max(0, afterItemCatDisc - custDisc), gd.type, gd.value);
   const manualDisc = Math.min(Math.max(0, afterItemCatDisc - custDisc - globalDisc), Math.max(0, Number(state.discount) || 0));
 
   const disc = menuDisc + catDisc + custDisc + globalDisc + manualDisc;
   const afterDisc = Math.max(0, subtotal - disc);
-  const taxPct = Math.max(0, Number(state.store.taxPct) || 0);
-  const servicePct = Math.max(0, Number(state.store.servicePct) || 0);
+  const taxPct = Math.max(0, Number(st.taxPct) || 0);
+  const servicePct = Math.max(0, Number(st.servicePct) || 0);
   const service = Math.round((afterDisc * servicePct) / 100);
   const tax = Math.round(((afterDisc + service) * taxPct) / 100);
   const total = afterDisc + service + tax;
@@ -2038,6 +2191,7 @@ function openRefundModal(orderId) {
 function showReceipt(orderId) {
   const ord = state.orders.find((x) => x.id === orderId);
   if (!ord) return;
+  const st = getEffectiveStoreSettings();
   const dt = new Date(ord.time).toLocaleString('id-ID');
   const rows = ord.items.map((it) => `
     <div class="ln" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px dashed var(--ln)">
@@ -2050,18 +2204,18 @@ function showReceipt(orderId) {
   `).join('');
 
   const socials = [
-    state.store.tiktok ? `TikTok: ${esc(state.store.tiktok)}` : '',
-    state.store.instagram ? `IG: ${esc(state.store.instagram)}` : ''
+    st.tiktok ? `TikTok: ${esc(st.tiktok)}` : '',
+    st.instagram ? `IG: ${esc(st.instagram)}` : ''
   ].filter(Boolean).join(' • ');
 
   const dbk = ord.discountBreakdown || {};
 
   openModal(`
     <div style="text-align:center;margin-bottom:10px">
-      ${state.store.logo ? `<img src="${esc(state.store.logo)}" alt="Logo" style="max-height:56px;max-width:140px;object-fit:contain;margin:0 auto 6px;display:block;border-radius:6px">` : ''}
-      <h2 style="margin:0">${esc(state.store.name || "D'PAWIRO")}</h2>
-      ${state.store.address ? `<div class="mut">${esc(state.store.address)}</div>` : ''}
-      ${state.store.phone ? `<div class="mut">${esc(state.store.phone)}</div>` : ''}
+      ${st.logo ? `<img src="${esc(st.logo)}" alt="Logo" style="max-height:56px;max-width:140px;object-fit:contain;margin:0 auto 6px;display:block;border-radius:6px">` : ''}
+      <h2 style="margin:0">${esc(st.name || "D'PAWIRO")}</h2>
+      ${st.address ? `<div class="mut">${esc(st.address)}</div>` : ''}
+      ${st.phone ? `<div class="mut">${esc(st.phone)}</div>` : ''}
       ${socials ? `<div class="mut">${socials}</div>` : ''}
       <div class="mut" style="margin-top:4px">${esc(ord.id)} • ${esc(dt)}</div>
       <div class="mut"><b>${esc(ord.orderType || 'Dine In')}</b>${ord.tableNo ? ` • <b>Meja ${esc(ord.tableNo)}</b>` : ''} • Pelanggan: ${esc(ord.customer)} • ${esc(ord.method)}</div>
@@ -2093,7 +2247,7 @@ function showReceipt(orderId) {
       <span>Kembali</span>
       <span>${rp(ord.change)}</span>
     </div>
-    ${state.store.footer ? `<div class="mut" style="text-align:center;margin-top:10px">${esc(state.store.footer)}</div>` : ''}
+    ${st.footer ? `<div class="mut" style="text-align:center;margin-top:10px">${esc(st.footer)}</div>` : ''}
     <div class="np" style="margin-top:10px;padding:8px;border:1px dashed var(--ln);border-radius:8px">
       <div class="mut" style="margin-bottom:6px">Sambung Cepat Printer:</div>
       <div class="row" style="gap:6px;flex-wrap:wrap">
@@ -2711,6 +2865,7 @@ function handleStoreLogoFile(e) {
         state.store._updatedAt = new Date().toISOString();
         writeLogoBackupV273(rawUrl);
         writeStoreBackupV275(state.store);
+        applyActiveOutletToStore();
         saveLocalState();
         render();
         toast('Logo struk dimuat');
@@ -2723,18 +2878,20 @@ function handleStoreLogoFile(e) {
 
 async function saveStoreSettings(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
-  const nextLogoV273 = (document.getElementById('stLogo')?.value || '').trim() || state.store?.logo || readLogoBackupV273() || '';
-  writeLogoBackupV273(nextLogoV273);
+  const logoInputEl = document.getElementById('stLogo');
+  const rawLogoInput = logoInputEl ? logoInputEl.value.trim() : (state.store?.logo || '');
+  const nextLogo = rawLogoInput || '';
+  writeLogoBackupV273(nextLogo);
   state.store = {
     ...DEFAULT_STORE,
     ...(state.store || {}),
     name: (document.getElementById('stName')?.value ?? state.store?.name ?? "D'PAWIRO").trim() || "D'PAWIRO",
-    logo: nextLogoV273,
-    address: (document.getElementById('stAddr')?.value ?? state.store?.address ?? '').trim(),
-    phone: (document.getElementById('stPhone')?.value ?? state.store?.phone ?? '').trim(),
-    tiktok: (document.getElementById('stTiktok')?.value ?? state.store?.tiktok ?? '').trim(),
-    instagram: (document.getElementById('stInstagram')?.value ?? state.store?.instagram ?? '').trim(),
-    footer: (document.getElementById('stFooter')?.value ?? state.store?.footer ?? '').trim(),
+    logo: nextLogo,
+    address: (document.getElementById('stAddr')?.value ?? '').trim(),
+    phone: (document.getElementById('stPhone')?.value ?? '').trim(),
+    tiktok: (document.getElementById('stTiktok')?.value ?? '').trim(),
+    instagram: (document.getElementById('stInstagram')?.value ?? '').trim(),
+    footer: (document.getElementById('stFooter')?.value ?? '').trim(),
     taxPct: Math.max(0, Number(document.getElementById('stTax')?.value ?? state.store?.taxPct ?? 0)),
     servicePct: Math.max(0, Number(document.getElementById('stService')?.value ?? state.store?.servicePct ?? 0)),
     _updatedAt: new Date().toISOString()
@@ -2850,7 +3007,7 @@ function exportBackupJSON() {
     stockLogs: state.stockLogs,
     ingredients: state.ingredients,
     recipes: state.recipes,
-      variantExtraRecipes: state.variantExtraRecipes || {},
+    variantExtraRecipes: state.variantExtraRecipes || {},
     printers: state.printers,
     customers: state.customers,
     menuDiscounts: state.menuDiscounts,
@@ -2889,7 +3046,6 @@ function importBackupJSON(e) {
         if (Array.isArray(data.ingredients)) state.ingredients = data.ingredients;
         if (data.recipes && typeof data.recipes === 'object') state.recipes = data.recipes;
         if (data.variantExtraRecipes && typeof data.variantExtraRecipes === 'object') state.variantExtraRecipes = data.variantExtraRecipes;
-        if (data.variantExtraRecipes && typeof data.variantExtraRecipes === 'object') state.variantExtraRecipes = data.variantExtraRecipes;
         if (data.variantRecipes && typeof data.variantRecipes === 'object') state.variantRecipes = data.variantRecipes;
         if (data.variantCostOverrides && typeof data.variantCostOverrides === 'object') state.variantCostOverrides = data.variantCostOverrides;
         if (Array.isArray(data.printers)) state.printers = data.printers;
@@ -2900,6 +3056,8 @@ function importBackupJSON(e) {
         if (Array.isArray(data.savedBills)) state.savedBills = data.savedBills;
         snapshotCurrentOutletData();
       }
+      if (state.store?.logo) writeLogoBackupV273(state.store.logo);
+      writeStoreBackupV275(state.store);
       saveLocalState();
       await syncToFirestore();
       render();
@@ -2943,6 +3101,7 @@ function exportReportPDF(forcedType, forcedPeriod) {
     toast('Library PDF belum termuat');
     return;
   }
+  const st = getEffectiveStoreSettings();
   const type = forcedType || state.reportType || 'semua';
   const period = forcedPeriod || state.reportPeriod || 'semua';
 
@@ -2978,10 +3137,10 @@ function exportReportPDF(forcedType, forcedPeriod) {
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF('p', 'mm', 'a4');
-  const pageW = doc.internal.pageSize.getWidth(); // 210
-  const pageH = doc.internal.pageSize.getHeight(); // 297
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
   const marginX = 14;
-  const tableW = pageW - marginX * 2; // 182
+  const tableW = pageW - marginX * 2;
   const bottomLimit = pageH - 16;
   let y = 16;
 
@@ -3005,12 +3164,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     y += 3.5;
   };
 
-  /**
-   * Native jsPDF table renderer (tanpa plugin eksternal)
-   * cols: [{ label, width, align: 'left'|'right'|'center' }]
-   * rows: array of string[]
-   * footerRow: optional string[] (ditampilkan bold di bawah)
-   */
   const drawTable = (title, cols, rows, options = {}) => {
     const {
       emptyMsg = 'Tidak ada data pada periode ini.',
@@ -3104,7 +3257,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
         doc.line(marginX, y, marginX + tableW, y);
       }
 
-      // Garis tepi kiri/kanan tipis
       doc.setDrawColor(190, 190, 190);
       doc.setLineWidth(0.15);
       doc.line(marginX, y, marginX, y + rowH);
@@ -3135,18 +3287,17 @@ function exportReportPDF(forcedType, forcedPeriod) {
     y += 6;
   };
 
-  // --- KOP LAPORAN ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(0, 0, 0);
-  doc.text(String(state.store.name || "D'PAWIRO"), marginX, y);
+  doc.text(String(st.name || "D'PAWIRO"), marginX, y);
   y += 5;
 
-  if (state.store.address) {
+  if (st.address) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(50, 50, 50);
-    doc.text(String(state.store.address), marginX, y);
+    doc.text(String(st.address), marginX, y);
     y += 4.5;
   }
 
@@ -3168,7 +3319,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
   doc.setTextColor(0, 0, 0);
   y += 8;
 
-  // --- 1. KAS MASUK PER METODE BAYAR ---
   if (type === 'semua' || type === 'pemasukan' || type === 'kas_arus') {
     const incRows = [
       ['Tunai', rp(inc.Tunai)],
@@ -3192,7 +3342,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 2. RINGKASAN ARUS KAS ---
   if (type === 'kas_arus') {
     const selisihKas = inc.total - keluarTotal;
     drawTable(
@@ -3211,7 +3360,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 3. RINGKASAN LABA RUGI ---
   if (type === 'semua' || type === 'laba_rugi') {
     drawTable(
       'RINGKASAN LABA RUGI',
@@ -3231,7 +3379,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 4. DAFTAR TRANSAKSI ---
   if (type === 'semua' || type === 'transaksi') {
     const trxRows = orders.map((o) => {
       const dt = new Date(o.time).toLocaleString('id-ID', {
@@ -3266,7 +3413,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 5. KAS KELUAR / PENGELUARAN ---
   if (type === 'semua' || type === 'pengeluaran' || type === 'kas_arus') {
     const expByCat = {};
     for (const ex of expenses) {
@@ -3319,7 +3465,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 6. MENU TERJUAL ---
   if (type === 'menu_terjual' || type === 'semua') {
     const sold = summarizeSoldMenuByKind(orders);
     const drawSoldSection = (sectionTitle, rowsArr, sumQty, sumOmzet, emptyMsg) => {
@@ -3364,7 +3509,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     );
   }
 
-  // --- 7. STOK & RIWAYAT RESTOCK HPP ---
   if (type === 'semua' || type === 'stok') {
     const menuRows = (state.menu || []).map((m) => [
       m.name || '-',
@@ -3429,7 +3573,6 @@ function exportReportPDF(forcedType, forcedPeriod) {
     }
   }
 
-  // --- NOMOR HALAMAN ---
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
@@ -3461,27 +3604,28 @@ async function resetOrdersOnly() {
 function renderHeader() {
   const hd = document.getElementById('hd');
   if (!hd) return;
+  const st = getEffectiveStoreSettings();
   const theme = document.documentElement.getAttribute('data-theme') || 'light';
   const tabs = [
-    ['kasir', 'Kasir'],
-    ['riwayat', 'Riwayat'],
-    ['kelola', 'Kelola']
+    ['kasir', '🛒', 'Kasir'],
+    ['riwayat', '🧾', 'Riwayat'],
+    ['kelola', '⚙️', 'Kelola']
   ];
-  const tabHtml = tabs.map(([key, label]) =>
-    `<button type="button" class="tab f0 ${state.tab === key ? 'on' : ''}" style="padding:5px 9px;font-size:12px" onclick="setTab('${key}')">${label}</button>`
-  ).join('');
-
+  const outlet = (typeof getActiveOutlet === 'function' && getActiveOutlet()) || null;
   hd.style.flexWrap = 'nowrap';
-  hd.style.alignItems = 'center';
-  hd.style.justifyContent = 'space-between';
-  hd.style.gap = '6px';
   hd.innerHTML = `
-    <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;min-width:0">${esc(state.store.name || "D'PAWIRO")}</b>
-    <div class="row f0" style="gap:4px;flex-wrap:nowrap;align-items:center">
-      ${tabHtml}
-      <button type="button" class="tab f0" style="padding:5px 8px;font-size:12px" onclick="toggleTheme()">${theme === 'dark' ? 'Terang' : 'Gelap'}</button>
+    <div class="brand">
+      <b>${esc(st.name || "D'PAWIRO")}</b>
+      ${outlet && outlet.name && outlet.name !== st.name ? `<span>${esc(outlet.name)}</span>` : ''}
     </div>
+    <button type="button" class="hbtn f0" onclick="toggleTheme()">${theme === 'dark' ? '☀️ Terang' : '🌙 Gelap'}</button>
   `;
+  const nav = document.getElementById('nav');
+  if (nav) {
+    nav.innerHTML = tabs.map(([key, ic, label]) =>
+      `<button type="button" class="${state.tab === key ? 'on' : ''}" onclick="setTab('${key}')"><span class="ic">${ic}</span><span>${label}</span></button>`
+    ).join('');
+  }
 }
 
 function renderSavedBillsSection() {
@@ -3507,13 +3651,10 @@ function renderSavedBillsSection() {
   }).join('');
 
   return `
-    <div class="card" style="margin-top:10px">
-      <div class="row sp" style="margin-bottom:6px">
-        <h3 style="margin:0">Bill Tersimpan (${bills.length})</h3>
-        <span class="mut">Klik Lanjut / Bayar untuk memuat ke keranjang</span>
-      </div>
-      <div>${rows}</div>
-    </div>
+    <details class="fold" ${window.__billsOpen ? 'open' : ''} ontoggle="window.__billsOpen=this.open">
+      <summary><span>📋 Bill Tersimpan (${bills.length})</span><span class="mut" style="margin-left:auto">belum dibayar</span></summary>
+      <div class="fold-in">${rows}</div>
+    </details>
   `;
 }
 
@@ -3536,17 +3677,31 @@ function buildKasirMenuCardsHtml(filtered) {
     const isOut = availStock <= 0;
     const md = state.menuDiscounts?.[item.id];
     const discBadge = md && md.type !== 'none' && Number(md.value) > 0
-      ? ` • Diskon ${md.type === 'percent' ? `${md.value}%` : rp(md.value)}`
+      ? `<span class="badge">Diskon ${md.type === 'percent' ? `${md.value}%` : rp(md.value)}</span>`
       : '';
+    const meta = isOut
+      ? '<span class="bad">Habis</span>'
+      : `Stok ${availStock}${vCount ? ` · ${vCount} varian` : ''}`;
     return `
-      <button type="button" class="pr" style="${isOut ? 'opacity:0.55;cursor:not-allowed' : ''}" ${isOut ? `onclick="toast('Stok ${esc(item.name)} habis (0) dan tidak bisa dijual')"` : `onclick="addToCart('${esc(item.id)}')"`}>
-        <span class="badge">${esc(item.cat || 'Menu')}${vCount ? ` • ${vCount}v` : ''}${esc(discBadge)}</span>
-        <b>${esc(item.name)}</b>
-        <span class="ok" style="font-weight:700">${rp(item.price)}</span>
-        <span class="${isOut ? 'bad' : 'mut'}">${isOut ? 'Stok: 0 (Habis)' : `Stok: ${availStock}`}</span>
+      <button type="button" class="pr" style="${isOut ? 'opacity:0.5;cursor:not-allowed' : ''}" ${isOut ? `onclick="toast('Stok ${esc(item.name)} habis (0) dan tidak bisa dijual')"` : `onclick="addToCart('${esc(item.id)}')"`}>
+        <span style="display:flex;flex-direction:column;gap:3px;width:100%">
+          ${discBadge}
+          <span class="nm">${esc(item.name)}</span>
+        </span>
+        <span style="display:flex;flex-direction:column;gap:1px;width:100%">
+          <span class="pc">${rp(item.price)}</span>
+          <span class="mt">${meta}</span>
+        </span>
       </button>
     `;
   }).join('');
+}
+
+function onKasirSearch(val) {
+  state.search = val;
+  saveLocalState();
+  const g = document.getElementById('kasirMenuGrid');
+  if (g) g.innerHTML = buildKasirMenuCardsHtml(getFilteredKasirMenu()) || '<div class="card mut">Menu tidak ditemukan.</div>';
 }
 
 function applyCategoryFilterNow(catName) {
@@ -3597,65 +3752,47 @@ function renderKasir() {
   }).join('');
 
   const filtered = getFilteredKasirMenu();
-
   const menuCards = buildKasirMenuCardsHtml(filtered);
-
   const isMob = isMobileKasirScreen();
-  const cartCount = state.cart.reduce((s, x) => s + (Number(x.qty) || 0), 0);
   const showMobCart = isMob && Boolean(state.mobileCartView);
-
-  const mobileModeBar = isMob ? `
-    <div class="card" style="padding:8px;margin-bottom:10px">
-      <div class="row" style="gap:6px">
-        <button type="button" class="btn s ${!showMobCart ? '' : 'g'}" style="flex:1" onclick="setMobileCartView(false)">Pilih Menu</button>
-        <button type="button" class="btn s ${showMobCart ? '' : 'g'}" style="flex:1" onclick="setMobileCartView(true)">Keranjang &amp; Bayar (${cartCount})</button>
-      </div>
-    </div>
-  ` : '';
 
   const menuColHtml = `
     <div style="${showMobCart ? 'display:none' : ''}">
-      <div class="card">
-        <input type="search" placeholder="Cari menu..." value="${esc(state.search)}" oninput="state.search=this.value; saveLocalState(); render();">
-        <div class="row" style="margin-top:8px;flex-wrap:wrap">${catButtons}</div>
+      <div class="menu-tools">
+        <input type="search" placeholder="🔍 Cari menu..." value="${esc(state.search)}" oninput="onKasirSearch(this.value)">
+        <div class="chips">${catButtons}</div>
       </div>
-      <div id="kasirMenuGrid" class="grid">${menuCards || '<div class="card mut">Menu tidak ditemukan.</div>'}</div>
       ${renderSavedBillsSection()}
+      <div id="kasirMenuGrid" class="grid">${menuCards || '<div class="card mut">Menu tidak ditemukan.</div>'}</div>
     </div>
   `;
 
-  const cartColHtml = `
-    <div id="cart" class="card" style="${isMob && !showMobCart ? 'display:none' : ''}"></div>
-  `;
+  const cartColHtml = `<div id="cart" class="card" style="${isMob && !showMobCart ? 'display:none' : ''}"></div>`;
 
-  return `
-    ${mobileModeBar}
-    <div class="two">
-      ${menuColHtml}
-      ${cartColHtml}
-    </div>
-  `;
+  return `<div class="kasir-wrap">${menuColHtml}${cartColHtml}</div>`;
 }
 
 function renderCart() {
   const box = document.getElementById('cart');
   if (!box) return;
+  const st = getEffectiveStoreSettings();
 
   const linesHtml = state.cart.length
     ? state.cart.map((it) => `
         <div class="ln">
-          <div>
-            <strong>${esc(it.name)}</strong>
-            <div class="mut">${rp(it.price)}</div>
+          <div style="min-width:0;flex:1">
+            <div class="nm">${esc(it.name)}</div>
+            <div class="mut">${rp(it.price)} × ${it.qty}</div>
           </div>
+          <div class="lt">${rp((Number(it.price) || 0) * (Number(it.qty) || 0))}</div>
           <div class="qty">
-            <button type="button" onclick="changeQty('${esc(it.lineKey || it.id)}', -1)">-</button>
+            <button type="button" onclick="changeQty('${esc(it.lineKey || it.id)}', -1)">−</button>
             <span>${it.qty}</span>
             <button type="button" onclick="changeQty('${esc(it.lineKey || it.id)}', 1)">+</button>
           </div>
         </div>
       `).join('')
-    : `<div class="mut" style="padding:12px 0">Belum ada item di keranjang.</div>`;
+    : `<div class="mut" style="padding:22px 0;text-align:center">🛒<br>Keranjang masih kosong.<br>Pilih menu untuk mulai.</div>`;
 
   const t = calcTotals();
   const methods = ['Tunai', 'QRIS', 'Transfer'];
@@ -3667,13 +3804,13 @@ function renderCart() {
   const change = state.payMethod === 'Tunai' && cashVal > t.total ? cashVal - t.total : 0;
   const quickCashList = getQuickCashSuggestions(t.total);
   const quickCashBtns = quickCashList.map((amt) => {
-    const label = amt === t.total ? `Uang Pas (${rp(amt)})` : rp(amt);
+    const label = amt === t.total ? `Uang Pas` : rp(amt);
     const active = Number(state.cashReceived || 0) === amt || (state.cashReceived === '' && amt === t.total);
     return `<button type="button" class="btn g s ${active ? 'on' : ''}" onclick="setQuickCash(${amt})">${label}</button>`;
   }).join('');
 
   const custOpts = [
-    `<option value="">-- Pilih Pelanggan Terdaftar (Opsional) --</option>`,
+    `<option value="">-- Pelanggan terdaftar (opsional) --</option>`,
     ...(state.customers || []).map((c) => {
       const dTxt = c.discountType && c.discountType !== 'none' && Number(c.discountValue) > 0
         ? ` [Diskon ${c.discountType === 'percent' ? `${c.discountValue}%` : rp(c.discountValue)}]`
@@ -3683,83 +3820,81 @@ function renderCart() {
   ].join('');
 
   const mobBackBtn = isMobileKasirScreen()
-    ? `<button type="button" class="btn g s" onclick="setMobileCartView(false)">+ Tambah Menu</button>`
+    ? `<button type="button" class="btn g s" onclick="setMobileCartView(false)">← Menu</button>`
     : '';
 
+  const hasExtra = Boolean(state.selectedCustomerId || state.customer || state.note || Number(state.discount) > 0);
+  const discLines = [
+    t.menuDisc > 0 ? `<div class="row sp ok"><span>Diskon per menu</span><span>-${rp(t.menuDisc)}</span></div>` : '',
+    t.catDisc > 0 ? `<div class="row sp ok"><span>Diskon per kategori</span><span>-${rp(t.catDisc)}</span></div>` : '',
+    t.custDisc > 0 ? `<div class="row sp ok"><span>Diskon pelanggan (${esc(t.custName)})</span><span>-${rp(t.custDisc)}</span></div>` : '',
+    t.globalDisc > 0 ? `<div class="row sp ok"><span>${esc(t.globalLabel)}</span><span>-${rp(t.globalDisc)}</span></div>` : '',
+    t.manualDisc > 0 ? `<div class="row sp ok"><span>Diskon tambahan</span><span>-${rp(t.manualDisc)}</span></div>` : '',
+    t.service > 0 ? `<div class="row sp"><span>Service (${st.servicePct}%)</span><span>${rp(t.service)}</span></div>` : '',
+    t.tax > 0 ? `<div class="row sp"><span>Pajak (${st.taxPct}%)</span><span>${rp(t.tax)}</span></div>` : ''
+  ].join('');
+
   box.innerHTML = `
-    <div class="row sp" style="gap:6px;flex-wrap:wrap">
-      <h2 style="margin:0">Keranjang ${state.activeBillId ? '<span class="warn" style="font-size:12px">(Edit Bill)</span>' : ''}</h2>
+    <div class="cart-head">
+      <h2>Pesanan ${state.activeBillId ? '<span class="warn" style="font-size:12px">(Edit Bill)</span>' : ''}</h2>
       <div class="row" style="gap:6px">
         ${mobBackBtn}
         ${state.cart.length ? `<button type="button" class="btn g s" onclick="clearCart(false)">Kosongkan</button>` : ''}
       </div>
     </div>
-    <div style="margin-top:8px">${linesHtml}</div>
-    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)">
-      <div class="row sp mut"><span>Subtotal</span><span>${rp(t.subtotal)}</span></div>
-      ${t.menuDisc > 0 ? `<div class="row sp mut ok"><span>Diskon Per Menu</span><span>-${rp(t.menuDisc)}</span></div>` : ''}
-      ${t.catDisc > 0 ? `<div class="row sp mut ok"><span>Diskon Per Kategori</span><span>-${rp(t.catDisc)}</span></div>` : ''}
-      ${t.custDisc > 0 ? `<div class="row sp mut ok"><span>Diskon Pelanggan (${esc(t.custName)})</span><span>-${rp(t.custDisc)}</span></div>` : ''}
-      ${t.globalDisc > 0 ? `<div class="row sp mut ok"><span>${esc(t.globalLabel)}</span><span>-${rp(t.globalDisc)}</span></div>` : ''}
-      ${t.manualDisc > 0 ? `<div class="row sp mut ok"><span>Diskon Tambahan</span><span>-${rp(t.manualDisc)}</span></div>` : ''}
-      ${t.service > 0 ? `<div class="row sp mut"><span>Service (${state.store.servicePct}%)</span><span>${rp(t.service)}</span></div>` : ''}
-      ${t.tax > 0 ? `<div class="row sp mut"><span>Pajak (${state.store.taxPct}%)</span><span>${rp(t.tax)}</span></div>` : ''}
-      <div class="row sp" style="margin-top:6px">
-        <strong>Total</strong>
+
+    <div class="cart-body">
+      <div>${linesHtml}</div>
+
+      <div class="sec-t">Jenis & meja</div>
+      <div class="seg">
+        ${['Dine In', 'Take Away'].map((tp) =>
+          `<button type="button" class="btn g s ${(state.orderType || 'Dine In') === tp ? 'on' : ''}" onclick="state.orderType='${tp}'; saveLocalState(); renderCart();">${tp}</button>`
+        ).join('')}
+      </div>
+      <div class="twocol" style="margin-top:8px">
+        <input id="kasirTableNo" type="text" placeholder="No. meja" value="${esc(state.tableNo || '')}" oninput="state.tableNo=this.value; saveLocalState();">
+        <input type="text" placeholder="Nama" value="${esc(state.customer)}" oninput="state.customer=this.value; saveLocalState();">
+      </div>
+
+      <details class="fold" ${window.__cartDetOpen ? 'open' : ''} ontoggle="window.__cartDetOpen=this.open">
+        <summary><span>Catatan, pelanggan & diskon ${hasExtra ? '<span class="ok">●</span>' : ''}</span></summary>
+        <div class="fold-in">
+          <label>Pelanggan terdaftar</label>
+          <select onchange="selectCustomerInKasir(this.value)">${custOpts}</select>
+          <label>Catatan pesanan</label>
+          <input type="text" placeholder="Contoh: Es sedikit, tanpa gula" value="${esc(state.note)}" oninput="state.note=this.value; saveLocalState();">
+          <label>Diskon tambahan transaksi (Rp)</label>
+          <input type="number" min="0" step="500" placeholder="0" value="${state.discount || ''}" oninput="state.discount=Number(this.value||0); saveLocalState(); renderCart();">
+        </div>
+      </details>
+
+      <div class="sec-t">Pembayaran</div>
+      <div class="seg">${payBtns}</div>
+      ${state.payMethod === 'Tunai' ? `
+        <div class="chipsw">${quickCashBtns}</div>
+        <input type="number" min="0" step="500" placeholder="Uang diterima (pas: ${t.total})" value="${esc(cashVal)}" oninput="state.cashReceived=this.value; saveLocalState(); updateCashChangePreview(${t.total});">
+        <div class="row sp" style="margin-top:8px">
+          <span class="mut">Kembalian</span>
+          <strong id="kasirChangeVal" class="ok" style="font-size:16px">${rp(change)}</strong>
+        </div>
+      ` : ''}
+
+      <div class="sum">
+        <div class="row sp"><span>Subtotal</span><span>${rp(t.subtotal)}</span></div>
+        ${discLines}
+      </div>
+    </div>
+
+    <div class="cart-foot">
+      <div class="row sp">
+        <span class="mut" style="font-weight:700">TOTAL</span>
         <span class="tot">${rp(t.total)}</span>
       </div>
-    </div>
-
-    <label>Pelanggan terdaftar</label>
-    <select onchange="selectCustomerInKasir(this.value)">${custOpts}</select>
-
-    <div class="two" style="gap:8px">
-      <div>
-        <label>Nomor meja</label>
-        <input id="kasirTableNo" type="text" placeholder="Contoh: 04 / A2" value="${esc(state.tableNo || '')}" oninput="state.tableNo=this.value; saveLocalState();">
+      <div class="btns">
+        <button type="button" class="btn g" ${!state.cart.length ? 'disabled' : ''} onclick="saveOpenBill()">Simpan Bill</button>
+        <button type="button" class="btn" ${!state.cart.length ? 'disabled' : ''} onclick="processPayment()">Bayar ${rp(t.total)}</button>
       </div>
-      <div>
-        <label>Nama pelanggan</label>
-        <input type="text" placeholder="Nama / keterangan" value="${esc(state.customer)}" oninput="state.customer=this.value; saveLocalState();">
-      </div>
-    </div>
-
-    <label>Tipe pesanan</label>
-    <div class="pay">
-      ${['Dine In', 'Take Away'].map((tp) =>
-        `<button type="button" class="btn g s ${(state.orderType || 'Dine In') === tp ? 'on' : ''}" onclick="state.orderType='${tp}'; saveLocalState(); renderCart();">${tp}</button>`
-      ).join('')}
-    </div>
-
-    <label>Catatan pesanan</label>
-    <input type="text" placeholder="Contoh: Es sedikit, tanpa gula" value="${esc(state.note)}" oninput="state.note=this.value; saveLocalState();">
-
-    <label>Diskon tambahan transaksi (Rp)</label>
-    <input type="number" min="0" step="500" placeholder="0" value="${state.discount || ''}" oninput="state.discount=Number(this.value||0); saveLocalState(); renderCart();">
-
-    <label>Metode bayar (jika langsung bayar)</label>
-    <div class="pay">${payBtns}</div>
-    ${state.payMethod === 'Tunai' ? `
-      <div class="row sp" style="margin-top:8px;align-items:center;gap:6px;flex-wrap:wrap">
-        <label style="margin:0">Uang diterima</label>
-        <div class="row" style="gap:4px;flex-wrap:wrap">
-          <button type="button" class="btn ${state.cashReceived === '' ? '' : 'g'} s" style="padding:2px 7px;font-size:11px" onclick="setQuickCash(0)">Uang Pas (${rp(t.total)})</button>
-          <button type="button" class="btn g s" style="padding:2px 7px;font-size:11px" onclick="setQuickCash(${Math.max(0, cashVal + 5000)})">+5rb</button>
-          <button type="button" class="btn g s" style="padding:2px 7px;font-size:11px" onclick="setQuickCash(${Math.max(0, cashVal + 10000)})">+10rb</button>
-          <button type="button" class="btn g s" style="padding:2px 7px;font-size:11px" onclick="setQuickCash(${Math.max(0, cashVal + 50000)})">+50rb</button>
-        </div>
-      </div>
-      <div class="pay" style="margin-top:6px">${quickCashBtns}</div>
-      <input type="number" min="0" step="500" placeholder="Uang Pas (${t.total})" value="${esc(cashVal)}" oninput="state.cashReceived=this.value; saveLocalState(); updateCashChangePreview(${t.total});">
-      <div class="row sp mut" style="margin-top:6px">
-        <span>Kembalian</span>
-        <strong id="kasirChangeVal" class="ok">${rp(change)}</strong>
-      </div>
-    ` : ''}
-
-    <div class="two" style="gap:8px;margin-top:12px">
-      <button type="button" class="btn g" ${!state.cart.length ? 'disabled' : ''} onclick="saveOpenBill()">Simpan Bill</button>
-      <button type="button" class="btn" ${!state.cart.length ? 'disabled' : ''} onclick="processPayment()">Langsung Bayar ${rp(t.total)}</button>
     </div>
   `;
 }
@@ -3854,7 +3989,6 @@ function getEffectiveRecipeForLine(menuId, variantId = '') {
     return baseRecipe.map((r) => ({ ...r }));
   }
 
-  // vOverrides maps ingredientId -> { qtyDelta?: number, overrideQty?: number }
   const map = new Map();
   for (const r of baseRecipe) {
     if (!r || !r.ingredientId) continue;
@@ -3967,7 +4101,6 @@ function removeVariantExtraIngredient(menuId, variantId, ingId) {
   toast('Bahan tambahan varian dihapus');
 }
 
-
 function calcVariantRecipeCost(menuId, variantId = '') {
   const recipe = getEffectiveRecipeForLine(menuId, variantId);
   const m = state.menu.find((x) => x.id === menuId);
@@ -4010,7 +4143,6 @@ async function applyRecipeCostToVariant(menuId, variantId) {
   const vObj = getMenuVariants(m).find((v) => v.id === variantId);
   if (!vObj) return;
 
-  // Clear manual override so HPP strictly tracks the effective recipe + overcost/delta
   const vKey = getVariantRecipeKey(menuId, variantId);
   if (state.variantCostOverrides && vKey in state.variantCostOverrides) {
     delete state.variantCostOverrides[vKey];
@@ -4727,6 +4859,7 @@ function splitOrderItemsForStations(ord) {
 function printStationTicket(orderId, stationMode) {
   const ord = state.orders.find((x) => x.id === orderId);
   if (!ord) return;
+  const st = getEffectiveStoreSettings();
   const { kitchenItems, barItems } = splitOrderItemsForStations(ord);
 
   let targetRole = 'pesanan';
@@ -4778,9 +4911,18 @@ function printStationTicket(orderId, stationMode) {
     </div>
   `).join('');
 
+  const socials = [
+    st.tiktok ? `TikTok: ${esc(st.tiktok)}` : '',
+    st.instagram ? `IG: ${esc(st.instagram)}` : ''
+  ].filter(Boolean).join(' • ');
+
   openModal(`
     <div style="text-align:center;margin-bottom:10px">
+      ${stationMode === 'tagihan' && st.logo ? `<img src="${esc(st.logo)}" alt="Logo" style="max-height:52px;max-width:135px;object-fit:contain;margin:0 auto 6px;display:block;border-radius:6px">` : ''}
       <h2 style="margin:0">${esc(title)}</h2>
+      <div class="mut"><b>${esc(st.name || "D'PAWIRO")}</b>${st.address ? ` • ${esc(st.address)}` : ''}</div>
+      ${st.phone ? `<div class="mut">Telp/WA: ${esc(st.phone)}</div>` : ''}
+      ${socials ? `<div class="mut">${socials}</div>` : ''}
       <div class="mut"><b>${esc(ord.id)}</b> • <b>${esc(ord.orderType || 'Dine In')}</b>${ord.tableNo ? ` • <b>Meja ${esc(ord.tableNo)}</b>` : ''} • Pelanggan: ${esc(ord.customer)}</div>
       ${ord.note ? `<div class="mut">Catatan: <b>${esc(ord.note)}</b></div>` : ''}
       <div class="mut" style="margin-top:4px">Target Printer: <strong>${esc(printerLabel)}</strong></div>
@@ -4801,6 +4943,7 @@ function printStationTicket(orderId, stationMode) {
         <strong>Total</strong>
         <span class="tot">${rp(ord.total)}</span>
       </div>
+      ${stationMode === 'tagihan' && st.footer ? `<div class="mut" style="text-align:center;margin-top:8px">${esc(st.footer)}</div>` : ''}
     ` : ''}
     <div class="row np" style="margin-top:14px;justify-content:flex-end;gap:6px;flex-wrap:wrap">
       <button type="button" class="btn g s" onclick="cm()">Tutup</button>
@@ -4809,11 +4952,79 @@ function printStationTicket(orderId, stationMode) {
   `);
 }
 
+function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGIHAN / STRUK PEMBAYARAN', itemsToShow = null) {
+  const st = getEffectiveStoreSettings();
+  const listItems = Array.isArray(itemsToShow) ? itemsToShow : (ord.items || []);
+  const dt = ord.time ? new Date(ord.time).toLocaleString('id-ID') : '';
+  const socials = [
+    st.tiktok ? `TikTok: ${st.tiktok}` : '',
+    st.instagram ? `IG: ${st.instagram}` : ''
+  ].filter(Boolean).join(' | ');
+
+  const lines = [
+    { text: st.name || "D'PAWIRO", align: 'center', bold: true },
+    ...(st.address ? [{ text: st.address, align: 'center' }] : []),
+    ...(st.phone ? [{ text: `Telp/WA: ${st.phone}`, align: 'center' }] : []),
+    ...(socials ? [{ text: socials, align: 'center' }] : []),
+    '--------------------------------',
+    { text: titleText, align: 'center', bold: true },
+    `No: ${ord.id || '-'}`,
+    ...(dt ? [`Tgl: ${dt}`] : []),
+    `Tipe: ${ord.orderType || 'Dine In'}${ord.tableNo ? ` | Meja ${ord.tableNo}` : ''}`,
+    `Plg : ${ord.customer || 'Pelanggan'}`,
+    ...(stationMode === 'tagihan' || stationMode === 'pesanan' ? [`Bayar: ${ord.method || 'Tunai'}`] : []),
+    ...(ord.note ? [`Catatan: ${ord.note}`] : []),
+    '--------------------------------'
+  ];
+
+  for (const it of listItems) {
+    const qty = Number(it.qty) || 0;
+    const price = Number(it.price) || 0;
+    if (stationMode === 'dapur' || stationMode === 'bar') {
+      lines.push({ left: `${qty}x ${it.name}`, right: '' });
+    } else {
+      lines.push({ left: String(it.name || ''), right: rp(qty * price) });
+      lines.push({ left: `  ${qty} x ${rp(price)}`, right: '' });
+    }
+  }
+
+  if (stationMode === 'tagihan' || stationMode === 'pesanan') {
+    lines.push('--------------------------------');
+    const sub = Number(ord.subtotal ?? ord.total ?? 0);
+    const disc = Number(ord.discount || 0);
+    const svc = Number(ord.service || 0);
+    const tax = Number(ord.tax || 0);
+
+    if (disc || svc || tax) {
+      lines.push({ left: 'Subtotal', right: rp(sub) });
+      if (disc > 0) lines.push({ left: 'Diskon', right: `-${rp(disc)}` });
+      if (svc > 0) lines.push({ left: 'Service', right: rp(svc) });
+      if (tax > 0) lines.push({ left: 'Pajak', right: rp(tax) });
+    }
+
+    lines.push({ left: 'TOTAL', right: rp(ord.total || 0), bold: true });
+
+    if (ord.cash !== undefined && ord.cash !== null && ord.cash !== '') {
+      lines.push({ left: 'Bayar', right: rp(ord.cash) });
+    }
+    if (ord.change !== undefined && ord.change !== null && ord.change !== '') {
+      lines.push({ left: 'Kembali', right: rp(ord.change) });
+    }
+  }
+
+  if (st.footer) {
+    lines.push('--------------------------------');
+    lines.push({ text: st.footer, align: 'center' });
+  }
+
+  return lines;
+}
 
 async function printStationDirectOrBrowser(orderId, stationMode) {
   try {
     const ord = state.orders.find((x) => x.id === orderId);
     if (!ord) return;
+    const st = getEffectiveStoreSettings();
     const { kitchenItems, barItems } = splitOrderItemsForStations(ord);
 
     let targetRole = 'pesanan';
@@ -4849,33 +5060,29 @@ async function printStationDirectOrBrowser(orderId, stationMode) {
       typeof buildEscPosReceiptBytes === 'function' &&
       navigator.bluetooth
     ) {
-      const lines = [
-        (state.store && state.store.name) ? state.store.name : "D'PAWIRO",
-        title,
-        `${ord.id} | ${ord.orderType || 'Dine In'}${ord.tableNo ? ' | Meja ' + ord.tableNo : ''}`,
-        `Pelanggan: ${ord.customer || 'Pelanggan'}`,
-        ...(ord.note ? [`Catatan: ${ord.note}`] : []),
-        '--------------------------------'
-      ];
-      for (const it of itemsToShow) {
-        if (stationMode === 'dapur' || stationMode === 'bar') {
-          lines.push({ left: `${it.qty}x ${it.name}`, right: '' });
-        } else {
-          lines.push({ left: `${it.name}`, right: `${rp(it.qty * it.price)}` });
-          lines.push({ left: `  ${it.qty} x ${rp(it.price)}`, right: '' });
-        }
-      }
-      if (stationMode === 'tagihan' || stationMode === 'pesanan') {
-        lines.push('--------------------------------');
-        lines.push({ left: 'TOTAL', right: `${rp(ord.total)}` });
-      }
-
-      const bytes = buildEscPosReceiptBytes(lines);
+      const receiptLines = buildReceiptEscPosLines(ord, stationMode, title, itemsToShow);
       for (const p of activePrinters) {
-        await sendRawBytesToBluetoothPrinter(p.id, bytes);
+        const is80mm = String(p.paperWidth || '').includes('80');
+        const widthChars = is80mm ? 48 : 32;
+        const maxLogoPx = is80mm ? 320 : 224;
+        const textBytes = buildEscPosReceiptBytes(receiptLines, widthChars);
+
+        let logoBytes = null;
+        if (st.logo && stationMode === 'tagihan' && typeof imageSrcToEscPosRaster === 'function') {
+          logoBytes = await imageSrcToEscPosRaster(st.logo, maxLogoPx);
+        }
+
+        let finalBytes = textBytes;
+        if (logoBytes && logoBytes.length) {
+          finalBytes = new Uint8Array(logoBytes.length + textBytes.length);
+          finalBytes.set(logoBytes, 0);
+          finalBytes.set(textBytes, logoBytes.length);
+        }
+
+        await sendRawBytesToBluetoothPrinter(p.id, finalBytes);
       }
       if (typeof toast === 'function') {
-        toast(`Terkirim ke printer Bluetooth: ${activePrinters.map((p) => p.name).join(', ')}`);
+        toast(`Struk & pengaturan terkirim ke: ${activePrinters.map((p) => p.name).join(', ')}`);
       }
       return;
     }
@@ -4939,6 +5146,7 @@ async function deletePrinterDevice(id) {
 }
 
 function renderKelola() {
+  const st = getEffectiveStoreSettings();
   const cfg = getSavedFirebaseConfig();
   const ordersFiltered = getFilteredOrders(state.reportPeriod);
   const expensesFiltered = getFilteredExpenses(state.reportPeriod);
@@ -5033,8 +5241,8 @@ function renderKelola() {
 
   const subTab = state.manageSubTab || 'menu';
   const subNav = `
-    <div class="card" style="padding:8px">
-      <div class="row" style="gap:6px;flex-wrap:wrap">
+    <div class="card subnav">
+      <div class="chips">
         <button type="button" class="btn s ${subTab === 'menu' ? '' : 'g'}" onclick="state.manageSubTab='menu'; saveLocalState(); render();">Kelola Menu</button>
         <button type="button" class="btn s ${subTab === 'laporan' ? '' : 'g'}" onclick="state.manageSubTab='laporan'; saveLocalState(); render();">Kelola Laporan</button>
         <button type="button" class="btn s ${subTab === 'pelanggan_diskon' ? '' : 'g'}" onclick="state.manageSubTab='pelanggan_diskon'; saveLocalState(); render();">Pelanggan & Diskon</button>
@@ -5054,7 +5262,6 @@ function renderKelola() {
     `<option value="${esc(c)}">${esc(c)}</option>`
   ).join('');
 
-  /* 1. SUB-TAB KELOLA MENU (Terpisah dari Laporan) */
   const menuOnlyHtml = `
     <div class="card">
       <h2 style="margin-top:0">Tambah Menu Baru</h2>
@@ -5100,757 +5307,744 @@ function renderKelola() {
             <input id="mnColdCostDelta" type="number" step="100" value="500">
           </div>
         </div>
-        <button type="submit" class="btn" style="margin-top:12px">Simpan Menu</button>
+        <button type="submit" class="btn" style="margin-top:12px">+ Simpan Menu</button>
       </form>
-    </div>
-
-    <div class="card tw">
-      <h2 style="margin:0 0 8px">Daftar Menu (${state.menu.length})</h2>
-      <input type="search" placeholder="Cari menu di kelola..." value="${esc(state.manageSearch)}" oninput="state.manageSearch=this.value; render();">
-      <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px">${filterCatBtns}</div>
-      <table>
-        <thead>
-          <tr><th>Menu & Stok</th><th class="n">Harga Jual</th><th class="n">Aksi</th></tr>
-        </thead>
-        <tbody>
-          ${menuRows || '<tr><td colspan="3" class="mut">Tidak ada menu yang cocok.</td></tr>'}
-        </tbody>
-      </table>
     </div>
 
     <div class="card">
       <h2 style="margin-top:0">Kategori Menu</h2>
-      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${catChips}</div>
       <form onsubmit="addCategory(event)" class="row" style="gap:6px">
-        <input id="newCatName" type="text" placeholder="Nama kategori baru..." style="margin:0">
-        <button type="submit" class="btn s f0">Tambah</button>
+        <input id="newCatName" type="text" placeholder="Nama kategori baru..." style="margin:0;flex:1">
+        <button type="submit" class="btn s">+ Tambah</button>
       </form>
+      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">${catChips}</div>
+    </div>
+
+    <div class="card tw">
+      <div class="row sp" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Daftar Menu (${filteredMenu.length})</h2>
+        <input type="search" placeholder="Cari menu..." value="${esc(state.manageSearch)}" style="max-width:220px;margin:0" oninput="state.manageSearch=this.value; render();">
+      </div>
+      <div class="row" style="margin-bottom:10px;gap:6px;flex-wrap:wrap">${filterCatBtns}</div>
+      <table>
+        <thead>
+          <tr><th>Menu & Stok</th><th class="n">Harga</th><th class="n">Aksi</th></tr>
+        </thead>
+        <tbody>
+          ${menuRows || '<tr><td colspan="3" class="mut">Belum ada menu.</td></tr>'}
+        </tbody>
+      </table>
     </div>
   `;
 
-  /* 2. SUB-TAB KELOLA LAPORAN (Terpisah dari Kelola Menu) */
-  const expCategorySummary = {};
-  for (const ex of expensesFiltered) {
-    const c = ex.category || 'Operasional Lainnya';
-    expCategorySummary[c] = (expCategorySummary[c] || 0) + (Number(ex.amount) || 0);
-  }
-  const expCatCardsHtml = Object.entries(expCategorySummary).map(([cName, cVal]) => `
-    <div class="card" style="margin:0;padding:8px">
-      <div class="mut">${esc(cName)}</div>
-      <strong class="bad">${rp(cVal)}</strong>
-    </div>
-  `).join('');
-
-  const soldSummary = summarizeSoldMenuByKind(ordersFiltered);
-  const sortedMakanan = [...soldSummary.makanan].sort((a, b) => (Number(b.qty) || 0) - (Number(a.qty) || 0) || (Number(b.omzet) || 0) - (Number(a.omzet) || 0));
-  const sortedMinuman = [...soldSummary.minuman].sort((a, b) => (Number(b.qty) || 0) - (Number(a.qty) || 0) || (Number(b.omzet) || 0) - (Number(a.omzet) || 0));
-
   const laporanOnlyHtml = `
     <div class="card">
-      <h2 style="margin-top:0">Kelola Laporan Keuangan, Kas & Menu Terjual</h2>
-      <div class="two" style="gap:8px;margin-bottom:10px">
+      <div class="row sp" style="flex-wrap:wrap;gap:8px">
         <div>
-          <label style="margin-top:0">Periode Laporan</label>
-          <select onchange="state.reportPeriod=this.value; saveLocalState(); render();">
+          <h2 style="margin:0">Kelola Laporan Keuangan & Arus Kas</h2>
+          <div class="mut">Pisahkan Kas Masuk per metode bayar, Kas Keluar per pos biaya, Laba Rugi, dan Stok</div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <select onchange="state.reportPeriod=this.value; saveLocalState(); render();" style="width:auto;margin:0">
             <option value="semua" ${state.reportPeriod === 'semua' ? 'selected' : ''}>Semua Waktu</option>
             <option value="hari_ini" ${state.reportPeriod === 'hari_ini' ? 'selected' : ''}>Hari Ini</option>
             <option value="7_hari" ${state.reportPeriod === '7_hari' ? 'selected' : ''}>7 Hari Terakhir</option>
             <option value="bulan_ini" ${state.reportPeriod === 'bulan_ini' ? 'selected' : ''}>Bulan Ini</option>
           </select>
-        </div>
-        <div>
-          <label style="margin-top:0">Tipe Laporan PDF</label>
-          <select onchange="state.reportType=this.value; saveLocalState();">
-            <option value="semua" ${state.reportType === 'semua' ? 'selected' : ''}>Semua Laporan (Lengkap)</option>
-            <option value="kas_arus" ${state.reportType === 'kas_arus' ? 'selected' : ''}>Laporan Kas Masuk & Kas Keluar</option>
-            <option value="laba_rugi" ${state.reportType === 'laba_rugi' ? 'selected' : ''}>Laporan Laba Rugi (Omzet, COGS & Bersih)</option>
-            <option value="pemasukan" ${state.reportType === 'pemasukan' ? 'selected' : ''}>Kas Masuk per Metode Bayar</option>
-            <option value="pengeluaran" ${state.reportType === 'pengeluaran' ? 'selected' : ''}>Kas Keluar (Gaji, Listrik, ATK, Peralatan, Bahan)</option>
-            <option value="transaksi" ${state.reportType === 'transaksi' ? 'selected' : ''}>Rincian Transaksi Penjualan</option>
+          <select onchange="state.reportType=this.value; saveLocalState(); render();" style="width:auto;margin:0">
+            <option value="semua" ${state.reportType === 'semua' ? 'selected' : ''}>Laporan Lengkap</option>
+            <option value="kas_arus" ${state.reportType === 'kas_arus' ? 'selected' : ''}>Kas Masuk & Kas Keluar</option>
+            <option value="pemasukan" ${state.reportType === 'pemasukan' ? 'selected' : ''}>Kas Masuk per Metode</option>
+            <option value="pengeluaran" ${state.reportType === 'pengeluaran' ? 'selected' : ''}>Kas Keluar / Biaya</option>
             <option value="menu_terjual" ${state.reportType === 'menu_terjual' ? 'selected' : ''}>Menu Terjual (Makanan & Minuman)</option>
-            <option value="stok" ${state.reportType === 'stok' ? 'selected' : ''}>Stok Menu, Bahan & Riwayat Restock HPP</option>
+            <option value="laba_rugi" ${state.reportType === 'laba_rugi' ? 'selected' : ''}>Laba Rugi</option>
+            <option value="stok" ${state.reportType === 'stok' ? 'selected' : ''}>Stok & HPP</option>
           </select>
+          <button type="button" class="btn s" onclick="exportReportPDF(state.reportType, state.reportPeriod)">Cetak / Unduh PDF</button>
+          <button type="button" class="btn g s" onclick="exportOrdersCSV()">Export CSV</button>
         </div>
       </div>
 
-      <div class="mut" style="margin-bottom:6px"><b>1. Kas Masuk (Pemasukan Penjualan)</b></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px">
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Tunai</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px">
+        <div class="card" style="margin:0;padding:10px">
+          <div class="mut">Kas Masuk Tunai</div>
           <strong>${rp(inc.Tunai)}</strong>
         </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">QRIS</div>
+        <div class="card" style="margin:0;padding:10px">
+          <div class="mut">Kas Masuk QRIS</div>
           <strong class="ok">${rp(inc.QRIS)}</strong>
         </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Transfer / Lainnya</div>
+        <div class="card" style="margin:0;padding:10px">
+          <div class="mut">Kas Masuk Lainnya</div>
           <strong>${rp(inc.Lainnya)}</strong>
         </div>
-        <div class="card" style="margin:0;padding:8px">
+        <div class="card" style="margin:0;padding:10px">
           <div class="mut">Total Kas Masuk</div>
           <strong class="ok">${rp(inc.total)}</strong>
         </div>
-      </div>
-
-      <div class="mut" style="margin-bottom:6px"><b>2. Kas Keluar & Saldo Kas</b></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:10px">
-        <div class="card" style="margin:0;padding:8px">
+        <div class="card" style="margin:0;padding:10px">
           <div class="mut">Total Kas Keluar</div>
           <strong class="bad">${rp(keluar)}</strong>
         </div>
-        <div class="card" style="margin:0;padding:8px">
+        <div class="card" style="margin:0;padding:10px">
           <div class="mut">Saldo Kas Bersih</div>
           <strong class="${saldoKas >= 0 ? 'ok' : 'bad'}">${rp(saldoKas)}</strong>
         </div>
-        ${expCatCardsHtml}
       </div>
 
-      <div class="mut" style="margin-bottom:6px"><b>3. Laba Rugi</b></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Omzet</div>
+      <div class="two" style="gap:10px;margin-top:10px">
+        <div class="card" style="margin:0;padding:10px">
+          <div class="mut">Omzet Penjualan</div>
           <strong>${rp(inc.total)}</strong>
-        </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Total COGS / HPP</div>
+          <div class="mut" style="margin-top:6px">Total HPP / COGS</div>
           <strong>${rp(hppTotal)}</strong>
         </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Laba Kotor</div>
-          <strong class="ok">${rp(labaKotor)}</strong>
-        </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Biaya / Keluar</div>
-          <strong class="bad">${rp(keluar)}</strong>
-        </div>
-        <div class="card" style="margin:0;padding:8px">
-          <div class="mut">Laba Bersih</div>
+        <div class="card" style="margin:0;padding:10px">
+          <div class="mut">Laba Kotor (Omzet - HPP)</div>
+          <strong class="${labaKotor >= 0 ? 'ok' : 'bad'}">${rp(labaKotor)}</strong>
+          <div class="mut" style="margin-top:6px">Laba Bersih (Setelah Biaya)</div>
           <strong class="${labaBersih >= 0 ? 'ok' : 'bad'}">${rp(labaBersih)}</strong>
         </div>
       </div>
-
-      <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
-        <button type="button" class="btn s" onclick="exportReportPDF()">Unduh PDF Sesuai Tipe</button>
-        <button type="button" class="btn g s" onclick="exportReportPDF('kas_arus', state.reportPeriod)">PDF Kas Masuk & Keluar</button>
-        <button type="button" class="btn g s" onclick="exportReportPDF('laba_rugi', state.reportPeriod)">PDF Laba Rugi</button>
-        <button type="button" class="btn g s" onclick="exportReportPDF('menu_terjual', state.reportPeriod)">PDF Terjual</button>
-        <button type="button" class="btn g s" onclick="exportOrdersCSV()">Unduh CSV</button>
-      </div>
     </div>
 
-    <div class="card">
-      <h2 style="margin-top:0">Menu Terjual — Makanan & Minuman</h2>
-      <div class="two" style="gap:10px">
-        <div class="card tw" style="margin:0;padding:10px">
-          <h3 style="margin:0 0 6px">Makanan (${soldSummary.makananQty} porsi)</h3>
-          <div class="mut" style="margin-bottom:8px">Omzet: <strong class="ok">${rp(soldSummary.makananOmzet)}</strong></div>
-          ${sortedMakanan.length ? `
-            <table>
-              <thead><tr><th>#</th><th>Menu</th><th class="n">Terjual</th><th class="n">Omzet</th></tr></thead>
-              <tbody>
-                ${sortedMakanan.map((r, i) => `
-                  <tr><td>${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td class="n">${r.qty}</td><td class="n"><strong>${rp(r.omzet)}</strong></td></tr>
-                `).join('')}
-              </tbody>
-            </table>
-          ` : '<div class="mut">Belum ada penjualan makanan.</div>'}
+    ${(function() {
+      const sold = summarizeSoldMenuByKind(ordersFiltered);
+      const makeSoldTable = (titleText, arr, sumQty, sumOmzet, emptyLabel) => `
+        <div class="card" style="margin:0;padding:10px">
+          <h3 style="margin:0 0 8px 0">${titleText}</h3>
+          <table>
+            <thead>
+              <tr><th>Menu</th><th class="n">Terjual</th><th class="n">Omzet</th></tr>
+            </thead>
+            <tbody>
+              ${arr.length
+                ? arr.map((row) => `
+                    <tr>
+                      <td><strong>${esc(row.name)}</strong></td>
+                      <td class="n">${row.qty}x</td>
+                      <td class="n"><strong>${rp(row.omzet)}</strong></td>
+                    </tr>
+                  `).join('')
+                : `<tr><td colspan="3" class="mut">${emptyLabel}</td></tr>`
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td><strong>Total</strong></td>
+                <td class="n"><strong>${sumQty}x</strong></td>
+                <td class="n"><strong class="ok">${rp(sumOmzet)}</strong></td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-        <div class="card tw" style="margin:0;padding:10px">
-          <h3 style="margin:0 0 6px">Minuman (${soldSummary.minumanQty} porsi)</h3>
-          <div class="mut" style="margin-bottom:8px">Omzet: <strong class="ok">${rp(soldSummary.minumanOmzet)}</strong></div>
-          ${sortedMinuman.length ? `
-            <table>
-              <thead><tr><th>#</th><th>Menu</th><th class="n">Terjual</th><th class="n">Omzet</th></tr></thead>
-              <tbody>
-                ${sortedMinuman.map((r, i) => `
-                  <tr><td>${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td class="n">${r.qty}</td><td class="n"><strong>${rp(r.omzet)}</strong></td></tr>
-                `).join('')}
-              </tbody>
-            </table>
-          ` : '<div class="mut">Belum ada penjualan minuman.</div>'}
+      `;
+      return `
+        <div class="card">
+          <div class="row sp" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <div>
+              <h3 style="margin:0">Laporan Menu Terjual (Makanan &amp; Minuman)</h3>
+              <div class="mut">Rekap porsi terjual &amp; omzet per menu sesuai periode laporan</div>
+            </div>
+            <button type="button" class="btn g s" onclick="exportReportPDF('menu_terjual', state.reportPeriod)">Unduh PDF Menu Terjual</button>
+          </div>
+          <div class="two" style="gap:10px">
+            ${makeSoldTable('Makanan Terjual', sold.makanan, sold.makananQty, sold.makananOmzet, 'Belum ada penjualan makanan.')}
+            ${makeSoldTable('Minuman Terjual', sold.minuman, sold.minumanQty, sold.minumanOmzet, 'Belum ada penjualan minuman.')}
+          </div>
         </div>
-      </div>
-    </div>
+      `;
+    })()}
 
     <div class="card">
-      <h2 style="margin-top:0">Catat Kas Keluar</h2>
+      <h2 style="margin-top:0">Catat Kas Keluar / Pengeluaran Operasional</h2>
       <form onsubmit="addExpense(event)">
         <div class="two" style="gap:8px">
           <div>
-            <label style="margin-top:0">Kategori kas keluar</label>
+            <label style="margin-top:0">Kategori pengeluaran</label>
             <select id="exCat">${expCatOptionsHtml}</select>
           </div>
           <div>
-            <label style="margin-top:0">Sumber dana kas</label>
+            <label style="margin-top:0">Sumber kas</label>
             <select id="exMethod">
-              <option value="Tunai">Tunai (Laci Kasir)</option>
-              <option value="QRIS">QRIS / Rekening</option>
-              <option value="Transfer">Transfer Bank</option>
+              <option value="Tunai">Kas Tunai</option>
+              <option value="QRIS / Bank">Rekening / QRIS</option>
             </select>
           </div>
         </div>
-        <label>Keterangan kas keluar</label>
-        <input id="exTitle" type="text" required placeholder="Contoh: Gaji karyawan, listrik, ATK, peralatan">
+        <label>Keterangan pengeluaran</label>
+        <input id="exTitle" type="text" required placeholder="Contoh: Gaji karyawan / Listrik / Es batu / Gelas plastik">
         <label>Nominal (Rp)</label>
         <input id="exAmount" type="number" min="500" step="500" required placeholder="50000">
-        <button type="submit" class="btn s" style="margin-top:10px">Simpan Kas Keluar</button>
+        <button type="submit" class="btn" style="margin-top:10px">+ Simpan Kas Keluar</button>
       </form>
-      ${expensesFiltered.length ? `
-        <div class="tw" style="margin-top:10px">
-          <table>
-            <thead><tr><th>Kategori & Keterangan</th><th class="n">Nominal</th><th class="n">Aksi</th></tr></thead>
-            <tbody>${expenseRows}</tbody>
-          </table>
-        </div>
-      ` : '<div class="mut" style="margin-top:8px">Belum ada catatan kas keluar pada periode ini.</div>'}
+    </div>
+
+    <div class="card tw">
+      <h2 style="margin-top:0">Riwayat Kas Keluar (${expensesFiltered.length})</h2>
+      <table>
+        <thead>
+          <tr><th>Keterangan</th><th class="n">Nominal</th><th class="n">Aksi</th></tr>
+        </thead>
+        <tbody>
+          ${expenseRows || '<tr><td colspan="3" class="mut">Belum ada pengeluaran tercatat.</td></tr>'}
+        </tbody>
+      </table>
     </div>
   `;
 
-  /* 3. SUB-TAB PELANGGAN & 4 JENIS DISKON */
-  const gd = state.globalDiscount || DEFAULT_GLOBAL_DISCOUNT;
-  const menuDiscListHtml = Object.entries(state.menuDiscounts || {}).map(([mId, cfgD]) => {
-    const mObj = state.menu.find((x) => x.id === mId);
-    if (!mObj) return '';
+  const stokOnlyHtml = `
+    <div class="card tw">
+      <h2 style="margin-top:0">Riwayat Restock & Update HPP Average</h2>
+      <table>
+        <thead>
+          <tr><th>Menu & Stok</th><th class="n">HPP</th></tr>
+        </thead>
+        <tbody>
+          ${stockLogRows || '<tr><td colspan="2" class="mut">Belum ada riwayat restock. Klik tombol <b>+ Restock / HPP</b> pada daftar menu.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  const pelangganDiskonHtml = (function() {
+    const custList = Array.isArray(state.customers) ? state.customers : [];
+    const custRows = custList.map((c) => {
+      const discText = c.discountType === 'percent' && Number(c.discountValue) > 0
+        ? `${c.discountValue}%`
+        : (c.discountType === 'nominal' && Number(c.discountValue) > 0 ? rp(c.discountValue) : 'Tidak ada');
+      return `
+        <tr>
+          <td>
+            <strong>${esc(c.name)}</strong>
+            <div class="mut">${c.phone ? `WA: ${esc(c.phone)} • ` : ''}${c.defaultTable ? `Meja: ${esc(c.defaultTable)} • ` : ''}${esc(c.note || '')}</div>
+          </td>
+          <td class="n"><span class="badge">${esc(discText)}</span></td>
+          <td class="n">
+            <div class="row" style="justify-content:flex-end;gap:4px">
+              <button type="button" class="btn g s" onclick="editCustomerModal('${esc(c.id)}')">Edit</button>
+              ${c.id !== 'cust_reg' ? `<button type="button" class="btn d s" onclick="deleteCustomerItem('${esc(c.id)}')">Hapus</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    const menuDiscEntries = Object.entries(state.menuDiscounts || {}).map(([mId, d]) => {
+      const mObj = state.menu.find((x) => x.id === mId);
+      if (!mObj || !d || d.type === 'none' || !(Number(d.value) > 0)) return '';
+      return `
+        <div class="row sp" style="padding:6px 8px;border:1px solid var(--ln);border-radius:8px;margin-bottom:6px">
+          <div><strong>${esc(mObj.name)}</strong> <span class="badge">${d.type === 'percent' ? `${d.value}%` : rp(d.value)}</span></div>
+          <button type="button" class="btn d s" onclick="removeMenuDiscount('${esc(mId)}')">Hapus</button>
+        </div>
+      `;
+    }).filter(Boolean).join('');
+
+    const catDiscEntries = Object.entries(state.categoryDiscounts || {}).map(([catName, d]) => {
+      if (!d || d.type === 'none' || !(Number(d.value) > 0)) return '';
+      return `
+        <div class="row sp" style="padding:6px 8px;border:1px solid var(--ln);border-radius:8px;margin-bottom:6px">
+          <div><strong>${esc(catName)}</strong> <span class="badge">${d.type === 'percent' ? `${d.value}%` : rp(d.value)}</span></div>
+          <button type="button" class="btn d s" onclick="removeCategoryDiscount(${JSON.stringify(catName)})">Hapus</button>
+        </div>
+      `;
+    }).filter(Boolean).join('');
+
+    const gd = state.globalDiscount || DEFAULT_GLOBAL_DISCOUNT;
+    const menuOpts = state.menu.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${rp(m.price)})</option>`).join('');
+
     return `
-      <div class="row sp" style="padding:6px 8px;border:1px solid var(--ln);border-radius:6px;margin-bottom:6px">
-        <div><strong>${esc(mObj.name)}</strong> • <span class="ok">${cfgD.type === 'percent' ? `${cfgD.value}%` : rp(cfgD.value)}</span></div>
-        <button type="button" class="btn d s" onclick="removeMenuDiscount('${esc(mId)}')">Hapus</button>
+      <div class="card">
+        <h2 style="margin-top:0">Tambah Pelanggan Baru</h2>
+        <form onsubmit="addCustomerItem(event)">
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Nama pelanggan</label>
+              <input id="cstName" type="text" required placeholder="Contoh: Mas Bagas / Komunitas Kopi">
+            </div>
+            <div>
+              <label style="margin-top:0">No. HP / WA</label>
+              <input id="cstPhone" type="text" placeholder="08xxxxxxxxxx">
+            </div>
+          </div>
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Meja favorit</label>
+              <input id="cstTable" type="text" placeholder="Contoh: 02 / Lesehan 1">
+            </div>
+            <div>
+              <label>Catatan</label>
+              <input id="cstNote" type="text" placeholder="Contoh: Member / Langganan">
+            </div>
+          </div>
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Jenis diskon khusus pelanggan</label>
+              <select id="cstDiscType">
+                <option value="none">Tanpa Diskon Khusus</option>
+                <option value="percent">Persen (%)</option>
+                <option value="nominal">Nominal (Rp)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nilai diskon khusus</label>
+              <input id="cstDiscVal" type="number" min="0" step="any" value="0">
+            </div>
+          </div>
+          <button type="submit" class="btn" style="margin-top:10px">+ Simpan Pelanggan</button>
+        </form>
+      </div>
+
+      <div class="card tw">
+        <h2 style="margin-top:0">Daftar Pelanggan (${custList.length})</h2>
+        <table>
+          <thead>
+            <tr><th>Pelanggan</th><th class="n">Diskon</th><th class="n">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${custRows || '<tr><td colspan="3" class="mut">Belum ada pelanggan.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">1. Diskon Per Menu</h2>
+        <form onsubmit="saveMenuDiscount(event)">
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Pilih menu</label>
+              <select id="mdMenuId">${menuOpts}</select>
+            </div>
+            <div>
+              <label style="margin-top:0">Tipe diskon</label>
+              <select id="mdType">
+                <option value="percent">Persen (%)</option>
+                <option value="nominal">Nominal (Rp)</option>
+                <option value="none">Nonaktif / Hapus</option>
+              </select>
+            </div>
+          </div>
+          <label>Nilai diskon</label>
+          <input id="mdVal" type="number" min="0" step="any" value="10">
+          <button type="submit" class="btn s" style="margin-top:8px">Simpan Diskon Menu</button>
+        </form>
+        <div style="margin-top:10px">${menuDiscEntries || '<div class="mut">Belum ada diskon per menu aktif.</div>'}</div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">2. Diskon Per Kategori</h2>
+        <form onsubmit="saveCategoryDiscount(event)">
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Pilih kategori</label>
+              <select id="cdCat">${catOptions}</select>
+            </div>
+            <div>
+              <label style="margin-top:0">Tipe diskon</label>
+              <select id="cdType">
+                <option value="percent">Persen (%)</option>
+                <option value="nominal">Nominal (Rp)</option>
+                <option value="none">Nonaktif / Hapus</option>
+              </select>
+            </div>
+          </div>
+          <label>Nilai diskon</label>
+          <input id="cdVal" type="number" min="0" step="any" value="10">
+          <button type="submit" class="btn s" style="margin-top:8px">Simpan Diskon Kategori</button>
+        </form>
+        <div style="margin-top:10px">${catDiscEntries || '<div class="mut">Belum ada diskon per kategori aktif.</div>'}</div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">3. Diskon Keseluruhan Transaksi (Promo / Event)</h2>
+        <form onsubmit="saveGlobalDiscountSetting(event)">
+          <label style="margin-top:0">Nama promo / diskon keseluruhan</label>
+          <input id="gdLabel" type="text" value="${esc(gd.label || 'Diskon Keseluruhan')}" placeholder="Contoh: Promo Akhir Pekan">
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Tipe diskon</label>
+              <select id="gdType">
+                <option value="none" ${gd.type === 'none' ? 'selected' : ''}>Tidak Aktif</option>
+                <option value="percent" ${gd.type === 'percent' ? 'selected' : ''}>Persen (%)</option>
+                <option value="nominal" ${gd.type === 'nominal' ? 'selected' : ''}>Nominal (Rp)</option>
+              </select>
+            </div>
+            <div>
+              <label>Nilai diskon</label>
+              <input id="gdVal" type="number" min="0" step="any" value="${Number(gd.value) || 0}">
+            </div>
+          </div>
+          <button type="submit" class="btn s" style="margin-top:8px">Simpan Diskon Keseluruhan</button>
+        </form>
+        <div class="mut" style="margin-top:8px">
+          *Jenis ke-4 (<b>Diskon Khusus Pelanggan</b>) diatur langsung per pelanggan pada tabel di atas dan otomatis berlaku saat pelanggan dipilih di kasir.
+        </div>
       </div>
     `;
-  }).filter(Boolean).join('') || '<div class="mut">Belum ada diskon per menu aktif.</div>';
+  })();
 
-  const catDiscListHtml = Object.entries(state.categoryDiscounts || {}).map(([cName, cfgD]) => `
-    <div class="row sp" style="padding:6px 8px;border:1px solid var(--ln);border-radius:6px;margin-bottom:6px">
-      <div><strong>Kategori: ${esc(cName)}</strong> • <span class="ok">${cfgD.type === 'percent' ? `${cfgD.value}%` : rp(cfgD.value)}</span></div>
-      <button type="button" class="btn d s" onclick="removeCategoryDiscount(${JSON.stringify(cName)})">Hapus</button>
-    </div>
-  `).join('') || '<div class="mut">Belum ada diskon per kategori aktif.</div>';
+  const bahanResepHtml = (function() {
+    const ingRows = (state.ingredients || []).map((ing) => {
+      const low = Number(ing.stock || 0) <= Number(ing.minStock || 0);
+      return `
+        <tr>
+          <td>
+            <strong>${esc(ing.name)}</strong> ${low ? '<span class="bad">(Stok Menipis)</span>' : ''}
+            <div class="mut">Stok: <b>${Number(ing.stock || 0)} ${esc(ing.unit)}</b> (Min: ${Number(ing.minStock || 0)}) • Modal: <b>${rp(ing.costPerUnit)}/${esc(ing.unit)}</b></div>
+          </td>
+          <td class="n">
+            <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
+              <button type="button" class="btn s" onclick="restockIngredientModal('${esc(ing.id)}')">+ Restock</button>
+              <button type="button" class="btn g s" onclick="adjustIngredientStockModal('${esc(ing.id)}')">Sesuaikan</button>
+              <button type="button" class="btn d s" onclick="deleteIngredientItem('${esc(ing.id)}')">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
-  const customerRowsHtml = (state.customers || []).map((c) => {
-    const dBadge = c.discountType && c.discountType !== 'none' && Number(c.discountValue) > 0
-      ? `<span class="ok">Diskon: ${c.discountType === 'percent' ? `${c.discountValue}%` : rp(c.discountValue)}</span>`
-      : '<span class="mut">Tanpa diskon khusus</span>';
+    const recipeMenuRows = (state.menu || []).map((m) => {
+      const rec = getRecipeForMenu(m.id);
+      const rCost = calcRecipeCost(m.id);
+      const summary = rec.length
+        ? rec.map((r) => {
+            const ig = state.ingredients.find((x) => x.id === r.ingredientId);
+            return `${ig?.name || '?'}: ${r.qty} ${ig?.unit || ''}`;
+          }).join(', ')
+        : 'Belum diatur (memakai HPP manual)';
+      return `
+        <tr>
+          <td>
+            <strong>${esc(m.name)}</strong>
+            <div class="mut">${esc(summary)}</div>
+          </td>
+          <td class="n"><strong>${rCost !== null ? rp(rCost) : rp(m.cost || 0)}</strong></td>
+          <td class="n"><button type="button" class="btn g s" onclick="editRecipeModal('${esc(m.id)}')">Atur Resep</button></td>
+        </tr>
+      `;
+    }).join('');
+
     return `
+      <div class="card">
+        <h2 style="margin-top:0">Tambah Bahan Baku</h2>
+        <form onsubmit="addIngredientItem(event)">
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Nama bahan baku</label>
+              <input id="ingName" type="text" required placeholder="Contoh: Biji Kopi Arabika / Susu Cair">
+            </div>
+            <div>
+              <label style="margin-top:0">Satuan</label>
+              <input id="ingUnit" type="text" required value="gram" placeholder="gram / ml / butir / pcs">
+            </div>
+          </div>
+          <div class="three" style="gap:8px">
+            <div>
+              <label>Stok awal</label>
+              <input id="ingStock" type="number" min="0" step="any" value="1000">
+            </div>
+            <div>
+              <label>Harga per satuan (Rp)</label>
+              <input id="ingCost" type="number" min="0" step="any" value="100">
+            </div>
+            <div>
+              <label>Batas stok minimum</label>
+              <input id="ingMin" type="number" min="0" step="any" value="200">
+            </div>
+          </div>
+          <button type="submit" class="btn" style="margin-top:10px">+ Simpan Bahan Baku</button>
+        </form>
+      </div>
+
+      <div class="card tw">
+        <h2 style="margin-top:0">Stok & Harga Bahan Baku (${(state.ingredients || []).length})</h2>
+        <table>
+          <thead>
+            <tr><th>Bahan Baku</th><th class="n">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${ingRows || '<tr><td colspan="2" class="mut">Belum ada bahan baku.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card tw">
+        <h2 style="margin-top:0">Resep & Kalkulasi HPP Otomatis Per Menu</h2>
+        <table>
+          <thead>
+            <tr><th>Menu & Komposisi</th><th class="n">HPP Resep</th><th class="n">Aksi</th></tr>
+          </thead>
+          <tbody>
+            ${recipeMenuRows || '<tr><td colspan="3" class="mut">Belum ada menu.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  })();
+
+  const printerHtml = (function() {
+    const roleLabels = {
+      tagihan: 'Cetak Tagihan / Struk Kasir',
+      dapur: 'Printer Dapur (Makanan)',
+      bar: 'Printer Meja Bar (Minuman)',
+      pesanan: 'Tiket Pesanan Umum'
+    };
+    const pRows = (state.printers || []).map((p) => `
       <tr>
         <td>
-          <strong>${esc(c.name)}</strong>
-          <div class="mut">${c.phone ? `HP: ${esc(c.phone)} • ` : ''}${c.defaultTable ? `Meja: ${esc(c.defaultTable)} • ` : ''}${dBadge}</div>
-          ${c.note ? `<div class="mut">${esc(c.note)}</div>` : ''}
+          <strong>${esc(p.name)}</strong> ${p.enabled === false ? '<span class="bad">(Nonaktif)</span>' : '<span class="ok">(Aktif)</span>'} ${p.connected ? '<span class="ok">• Terhubung BT</span>' : ''}
+          <div class="mut">Kertas: <b>${esc(p.paperWidth || '58mm')}</b> • Koneksi: ${esc(p.connection || 'Bluetooth / USB')}</div>
+          <div style="margin-top:4px">
+            <select style="width:auto;margin:0;padding:4px 8px;font-size:12px" onchange="updatePrinterRole('${esc(p.id)}', this.value)">
+              <option value="tagihan" ${p.role === 'tagihan' ? 'selected' : ''}>Cetak Tagihan / Struk</option>
+              <option value="dapur" ${p.role === 'dapur' ? 'selected' : ''}>Printer Dapur (Makanan)</option>
+              <option value="bar" ${p.role === 'bar' ? 'selected' : ''}>Printer Meja Bar (Minuman)</option>
+              <option value="pesanan" ${p.role === 'pesanan' ? 'selected' : ''}>Tiket Pesanan Umum</option>
+            </select>
+          </div>
         </td>
         <td class="n">
           <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
-            <button type="button" class="btn g s" onclick="editCustomerModal('${esc(c.id)}')">Edit</button>
-            <button type="button" class="btn d s" onclick="deleteCustomerItem('${esc(c.id)}')">Hapus</button>
+            <button type="button" class="btn ${p.connected ? 'g' : ''} s" onclick="toggleReconnectPrinter('${esc(p.id)}')">${p.connected ? 'Putuskan BT' : 'Sambung BT'}</button>
+            <button type="button" class="btn g s" onclick="testPrintBluetoothPrinter('${esc(p.id)}')">Test Cetak</button>
+            <button type="button" class="btn g s" onclick="togglePrinterDevice('${esc(p.id)}')">${p.enabled === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
+            <button type="button" class="btn d s" onclick="deletePrinterDevice('${esc(p.id)}')">Hapus</button>
           </div>
         </td>
       </tr>
-    `;
-  }).join('');
+    `).join('');
 
-  const pelangganDiskonHtml = `
-    <div class="card">
-      <h2 style="margin-top:0">1. Diskon Khusus Pelanggan & Data Pelanggan</h2>
-      <form onsubmit="addCustomerItem(event)">
-        <label style="margin-top:0">Nama pelanggan</label>
-        <input id="cstName" type="text" required placeholder="Contoh: Mas Budi / Member Pawiro">
-        <div class="two" style="gap:8px">
-          <div>
-            <label>No. HP / WA</label>
-            <input id="cstPhone" type="text" placeholder="0812...">
-          </div>
-          <div>
-            <label>Meja favorit (opsional)</label>
-            <input id="cstTable" type="text" placeholder="Contoh: 02">
-          </div>
-        </div>
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Diskon khusus pelanggan</label>
-            <select id="cstDiscType">
-              <option value="none">Tanpa Diskon Khusus</option>
-              <option value="percent">Persen (%)</option>
-              <option value="nominal">Nominal (Rp)</option>
-            </select>
-          </div>
-          <div>
-            <label>Nilai diskon khusus</label>
-            <input id="cstDiscVal" type="number" min="0" step="any" placeholder="Contoh: 10 atau 5000">
-          </div>
-        </div>
-        <label>Catatan pelanggan</label>
-        <input id="cstNote" type="text" placeholder="Opsional">
-        <button type="submit" class="btn s" style="margin-top:10px">+ Tambah Pelanggan</button>
-      </form>
-      <div class="tw" style="margin-top:12px">
-        <table>
-          <thead><tr><th>Pelanggan</th><th class="n">Aksi</th></tr></thead>
-          <tbody>${customerRowsHtml || '<tr><td colspan="2" class="mut">Belum ada data pelanggan.</td></tr>'}</tbody>
-        </table>
+    const recentPrints = (state.printLogs || []).slice(0, 8).map((pl) => `
+      <div class="row sp" style="padding:6px 0;border-bottom:1px dashed var(--ln)">
+        <div><strong>${esc(pl.orderId)}</strong> • ${esc(pl.station)}<div class="mut">${esc(pl.printers)}</div></div>
+        <span class="mut">${esc(new Date(pl.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</span>
       </div>
-    </div>
+    `).join('');
 
-    <div class="card">
-      <h2 style="margin-top:0">2. Diskon Per Menu</h2>
-      <form onsubmit="saveMenuDiscount(event)">
-        <div class="two" style="gap:8px">
-          <div>
-            <label style="margin-top:0">Pilih menu</label>
-            <select id="mdMenuId">
-              ${state.menu.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${rp(m.price)})</option>`).join('')}
-            </select>
+    return `
+      <div class="card">
+        <h2 style="margin-top:0">Pengaturan Printer Dapur, Meja Bar & Struk</h2>
+        <div class="mut" style="margin-bottom:8px">Atur printer terpisah untuk <b>Printer Dapur</b> (makanan), <b>Meja Bar</b> (minuman), dan <b>Struk / Tagihan</b>.</div>
+        <form onsubmit="addPrinterDevice(event)">
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Nama printer</label>
+              <input id="prName" type="text" required placeholder="Contoh: Thermal Dapur / Bar 58mm">
+            </div>
+            <div>
+              <label style="margin-top:0">Fungsi / Pos cetak</label>
+              <select id="prRole">
+                <option value="dapur">Printer Dapur (Makanan)</option>
+                <option value="bar">Printer Meja Bar (Minuman)</option>
+                <option value="tagihan">Cetak Tagihan / Struk</option>
+                <option value="pesanan">Tiket Pesanan Umum</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label style="margin-top:0">Tipe diskon</label>
-            <select id="mdType">
-              <option value="none">Nonaktif / Hapus</option>
-              <option value="percent">Persen (%)</option>
-              <option value="nominal">Nominal per porsi (Rp)</option>
-            </select>
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Ukuran kertas</label>
+              <select id="prPaper">
+                <option value="58mm">58mm</option>
+                <option value="80mm">80mm</option>
+              </select>
+            </div>
+            <div>
+              <label>Tipe koneksi</label>
+              <select id="prConn">
+                <option value="Bluetooth">Bluetooth</option>
+                <option value="LAN / Wi-Fi">LAN / Wi-Fi</option>
+                <option value="USB / Browser">USB / Browser</option>
+              </select>
+            </div>
           </div>
-        </div>
-        <label>Nilai diskon per menu</label>
-        <input id="mdVal" type="number" min="0" step="any" placeholder="Contoh: 15 (persen) atau 2000 (Rp)">
-        <button type="submit" class="btn s" style="margin-top:10px">Simpan Diskon Per Menu</button>
-      </form>
-      <div style="margin-top:10px">${menuDiscListHtml}</div>
-    </div>
+          <button type="submit" class="btn" style="margin-top:10px">+ Tambah Printer</button>
+        </form>
+      </div>
 
-    <div class="card">
-      <h2 style="margin-top:0">3. Diskon Per Kategori</h2>
-      <form onsubmit="saveCategoryDiscount(event)">
-        <div class="two" style="gap:8px">
-          <div>
-            <label style="margin-top:0">Pilih kategori</label>
-            <select id="cdCat">${catOptions}</select>
-          </div>
-          <div>
-            <label style="margin-top:0">Tipe diskon</label>
-            <select id="cdType">
-              <option value="none">Nonaktif / Hapus</option>
-              <option value="percent">Persen (%)</option>
-              <option value="nominal">Nominal (Rp)</option>
-            </select>
-          </div>
-        </div>
-        <label>Nilai diskon per kategori</label>
-        <input id="cdVal" type="number" min="0" step="any" placeholder="Contoh: 10 (persen) atau 3000 (Rp)">
-        <button type="submit" class="btn s" style="margin-top:10px">Simpan Diskon Per Kategori</button>
-      </form>
-      <div style="margin-top:10px">${catDiscListHtml}</div>
-    </div>
-
-    <div class="card">
-      <h2 style="margin-top:0">4. Diskon Keseluruhan</h2>
-      <form onsubmit="saveGlobalDiscountSetting(event)">
-        <label style="margin-top:0">Nama promo / diskon keseluruhan</label>
-        <input id="gdLabel" type="text" value="${esc(gd.label || 'Diskon Keseluruhan')}" placeholder="Contoh: Promo Grand Opening">
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Tipe diskon keseluruhan</label>
-            <select id="gdType">
-              <option value="none" ${(gd.type || 'none') === 'none' ? 'selected' : ''}>Nonaktif</option>
-              <option value="percent" ${gd.type === 'percent' ? 'selected' : ''}>Persen (%)</option>
-              <option value="nominal" ${gd.type === 'nominal' ? 'selected' : ''}>Nominal (Rp)</option>
-            </select>
-          </div>
-          <div>
-            <label>Nilai diskon keseluruhan</label>
-            <input id="gdVal" type="number" min="0" step="any" value="${Number(gd.value) || 0}" placeholder="Contoh: 10 atau 10000">
-          </div>
-        </div>
-        <button type="submit" class="btn s" style="margin-top:10px">Simpan Diskon Keseluruhan</button>
-      </form>
-    </div>
-  `;
-
-  const stokSectionHtml = `
-    <div class="card tw">
-      <h2 style="margin-top:0">Stok Menu & HPP Average</h2>
-      <table>
-        <thead>
-          <tr><th>Menu</th><th>Stok & HPP</th><th class="n">Aksi</th></tr>
-        </thead>
-        <tbody>
-          ${state.menu.map((m) => {
-            const effCost = getEffectiveMenuCost(m);
-            const isLow = Number(m.stock || 0) <= 5;
-            return `
-              <tr>
-                <td><strong>${esc(m.name)}</strong><div class="mut">${esc(m.cat || 'Umum')} • Jual ${rp(m.price)}</div></td>
-                <td>
-                  <strong class="${isLow ? 'bad' : 'ok'}">Stok: ${Number(m.stock ?? 0)}</strong>
-                  <div class="mut">HPP: <b>${rp(effCost)}</b></div>
-                </td>
-                <td class="n">
-                  <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
-                    <button type="button" class="btn g s" onclick="adjustMenuStock('${esc(m.id)}', -1)">-1</button>
-                    <button type="button" class="btn g s" onclick="adjustMenuStock('${esc(m.id)}', 1)">+1</button>
-                    <button type="button" class="btn s" onclick="restockModal('${esc(m.id)}')">+ Restock / HPP</button>
-                  </div>
-                </td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-      ${state.stockLogs.length ? `
-        <h3 style="margin:14px 0 6px">Riwayat Update Stok & Average HPP</h3>
+      <div class="card tw">
+        <h2 style="margin-top:0">Daftar Printer (${(state.printers || []).length})</h2>
         <table>
-          <thead><tr><th>Menu & Perubahan Stok</th><th class="n">Update HPP</th></tr></thead>
-          <tbody>${stockLogRows}</tbody>
-        </table>
-      ` : ''}
-    </div>
-  `;
-
-  const bahanResepSectionHtml = `
-    <div class="card">
-      <h2 style="margin-top:0">Tambah Bahan Baku</h2>
-      <form onsubmit="addIngredientItem(event)">
-        <label style="margin-top:0">Nama bahan</label>
-        <input id="ingName" type="text" required placeholder="Contoh: Susu UHT / Gula Aren / Telur">
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Satuan</label>
-            <input id="ingUnit" type="text" required value="gram" placeholder="gram / ml / butir / pcs">
-          </div>
-          <div>
-            <label>Stok awal</label>
-            <input id="ingStock" type="number" min="0" step="any" value="1000">
-          </div>
-        </div>
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Harga beli per satuan (Rp)</label>
-            <input id="ingCost" type="number" min="0" step="any" value="50">
-          </div>
-          <div>
-            <label>Batas stok minimum</label>
-            <input id="ingMin" type="number" min="0" step="any" value="200">
-          </div>
-        </div>
-        <button type="submit" class="btn s" style="margin-top:10px">Simpan Bahan Baku</button>
-      </form>
-    </div>
-
-    <div class="card tw">
-      <h2 style="margin-top:0">Daftar Stok Bahan Baku (${state.ingredients.length})</h2>
-      <table>
-        <thead>
-          <tr><th>Bahan</th><th>Stok & Harga/Satuan</th><th class="n">Aksi</th></tr>
-        </thead>
-        <tbody>
-          ${state.ingredients.map((ing) => {
-            const isLow = Number(ing.stock || 0) <= Number(ing.minStock || 0);
-            return `
-              <tr>
-                <td><strong>${esc(ing.name)}</strong><div class="mut">Min: ${Number(ing.minStock || 0)} ${esc(ing.unit)}</div></td>
-                <td>
-                  <strong class="${isLow ? 'bad' : 'ok'}">${Number(ing.stock || 0)} ${esc(ing.unit)}</strong>
-                  <div class="mut">@ ${rp(ing.costPerUnit || 0)} / ${esc(ing.unit)}</div>
-                </td>
-                <td class="n">
-                  <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
-                    <button type="button" class="btn g s" onclick="adjustIngredientStockModal('${esc(ing.id)}')">Sesuaikan</button>
-                    <button type="button" class="btn s" onclick="restockIngredientModal('${esc(ing.id)}')">+ Restock</button>
-                    <button type="button" class="btn d s" onclick="deleteIngredientItem('${esc(ing.id)}')">Hapus</button>
-                  </div>
-                </td>
-              </tr>
-            `;
-          }).join('') || '<tr><td colspan="3" class="mut">Belum ada bahan baku.</td></tr>'}
-        </tbody>
-      </table>
-      ${(state.ingredientStockLogs && state.ingredientStockLogs.length) ? `
-        <h3 style="margin:14px 0 6px">Riwayat Penyesuaian Stok Bahan Baku</h3>
-        <table>
-          <thead><tr><th>Bahan & Alasan</th><th class="n">Perubahan Stok</th></tr></thead>
+          <thead>
+            <tr><th>Printer & Pos</th><th class="n">Aksi</th></tr>
+          </thead>
           <tbody>
-            ${state.ingredientStockLogs.slice(0, 12).map((al) => {
-              const dVal = Number(al.delta) || 0;
-              const sign = dVal > 0 ? `+${dVal}` : `${dVal}`;
-              return `
-                <tr>
-                  <td>
-                    <strong>${esc(al.ingredientName)}</strong> <span class="badge">${esc(al.reason || 'Penyesuaian')}</span>
-                    <div class="mut">${esc(new Date(al.time).toLocaleDateString('id-ID'))}${al.lostValue ? ` • Nilai susut: ${rp(al.lostValue)}` : ''}</div>
-                  </td>
-                  <td class="n">
-                    <strong class="${dVal < 0 ? 'bad' : 'ok'}">${sign} ${esc(al.unit || '')}</strong>
-                    <div class="mut">${al.oldStock} → ${al.newStock}</div>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
+            ${pRows || '<tr><td colspan="2" class="mut">Belum ada printer terdaftar.</td></tr>'}
           </tbody>
         </table>
-      ` : ''}
-    </div>
+      </div>
 
-    <div class="card tw">
-      <h2 style="margin-top:0">Resep & Kalkulasi HPP Tiap Menu</h2>
-      <table>
-        <thead>
-          <tr><th>Menu</th><th>Komposisi Resep</th><th class="n">Aksi</th></tr>
-        </thead>
-        <tbody>
-          ${state.menu.map((m) => {
-            const rec = getRecipeForMenu(m.id);
-            const recCost = calcRecipeCost(m.id);
-            const vars = getMenuVariants(m);
-            const varInfo = vars.length
-              ? `<div class="mut" style="margin-top:2px">Varian: ${vars.map((v) => `${esc(v.name)} (${rp(calcVariantRecipeCost(m.id, v.id) || 0)})`).join(' • ')}</div>`
-              : '';
-            const summary = rec.length
-              ? rec.map((r) => {
-                  const ing = state.ingredients.find((x) => x.id === r.ingredientId);
-                  return `${ing?.name || 'Bahan'} (${r.qty} ${ing?.unit || ''})`;
-                }).join(', ')
-              : 'Belum diatur';
-            return `
-              <tr>
-                <td><strong>${esc(m.name)}</strong><div class="mut">HPP Resep: <b>${recCost !== null ? rp(recCost) : rp(m.cost || 0)}</b></div>${varInfo}</td>
-                <td class="mut">${esc(summary)}</td>
-                <td class="n"><button type="button" class="btn g s" onclick="editRecipeModal('${esc(m.id)}')">Atur Resep</button></td>
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
+      <div class="card">
+        <h2 style="margin-top:0">Log Cetak Tiket Terakhir</h2>
+        ${recentPrints || '<div class="mut">Belum ada riwayat cetak tiket.</div>'}
+      </div>
+    `;
+  })();
 
-  const roleLabels = {
-    pesanan: 'Cetak Pesanan (Order Tiket)',
-    dapur: 'Printer Dapur (Makanan)',
-    bar: 'Printer Meja Bar (Minuman)',
-    tagihan: 'Cetak Tagihan / Struk'
-  };
-
-  const printerSectionHtml = `
-    <div class="card">
-      <h2 style="margin-top:0">Tambah Printer Baru</h2>
-      <form onsubmit="addPrinterDevice(event)">
-        <label style="margin-top:0">Nama printer</label>
-        <input id="prName" type="text" required placeholder="Contoh: Printer Dapur 2 / Printer Kasir Utama">
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Fungsi / pos cetak</label>
-            <select id="prRole">
-              <option value="pesanan">Cetak Pesanan</option>
-              <option value="dapur">Printer Dapur</option>
-              <option value="bar">Printer Meja Bar</option>
-              <option value="tagihan">Cetak Tagihan</option>
-            </select>
-          </div>
-          <div>
-            <label>Ukuran kertas</label>
-            <select id="prPaper">
-              <option value="58mm">58mm</option>
-              <option value="80mm">80mm</option>
-            </select>
-          </div>
-        </div>
-        <label>Koneksi</label>
-        <input id="prConn" type="text" value="Bluetooth / USB / LAN">
-        <button type="submit" class="btn" style="margin-top:10px">+ Tambah Printer</button>
-      </form>
-    </div>
-
-    <div class="card tw">
-      <h2 style="margin-top:0">Daftar Printer Terdaftar (${state.printers.length})</h2>
-      <table>
-        <thead>
-          <tr><th>Printer</th><th>Fungsi Cetak</th><th class="n">Aksi</th></tr>
-        </thead>
-        <tbody>
-          ${state.printers.map((p) => `
-            <tr>
-              <td>
-                <strong>${esc(p.name)}</strong> ${p.enabled === false ? '<span class="bad">(Nonaktif)</span>' : '<span class="ok">(Aktif)</span>'}
-                <div class="mut">${esc(p.paperWidth)} • ${esc(p.connection)}</div>
-              </td>
-              <td>
-                <select onchange="updatePrinterRole('${esc(p.id)}', this.value)" style="margin:0">
-                  <option value="pesanan" ${p.role === 'pesanan' ? 'selected' : ''}>Cetak Pesanan</option>
-                  <option value="dapur" ${p.role === 'dapur' ? 'selected' : ''}>Printer Dapur</option>
-                  <option value="bar" ${p.role === 'bar' ? 'selected' : ''}>Printer Meja Bar</option>
-                  <option value="tagihan" ${p.role === 'tagihan' ? 'selected' : ''}>Cetak Tagihan</option>
-                </select>
-                <div class="mut" style="margin-top:2px">${esc(roleLabels[p.role] || p.role)}</div>
-              </td>
-              <td class="n">
-                <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
-                  <button type="button" class="btn ${p.reconnecting ? 'g' : ''} s" onclick="toggleReconnectPrinter('${esc(p.id)}')">${p.reconnecting ? 'Menyambung...' : 'Sambung Ulang'}</button>
-                  <button type="button" class="btn g s" onclick="togglePrinterDevice('${esc(p.id)}')">${p.enabled === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
-                  <button type="button" class="btn d s" onclick="deletePrinterDevice('${esc(p.id)}')">Hapus</button>
-                </div>
-              </td>
-            </tr>
-          `).join('') || '<tr><td colspan="3" class="mut">Belum ada printer terdaftar.</td></tr>'}
-        </tbody>
-      </table>
-    </div>
-  `;
-
-  const tokoOutletHtml = `
-    <div class="card">
-      <h2 style="margin-top:0">Pengaturan Toko, Struk & Pajak</h2>
-      <form onsubmit="saveStoreSettings(event)">
-        <label style="margin-top:0">Nama kedai / toko</label>
-        <input id="stName" type="text" value="${esc(state.store.name)}">
-        <label>Logo struk (URL gambar atau unggah file)</label>
-        <input id="stLogo" type="text" placeholder="https://... atau unggah gambar" value="${esc(state.store.logo || '')}">
-        <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">
-          <label class="btn g s" style="margin:0;cursor:pointer">
-            Pilih File Logo
-            <input type="file" accept="image/*" style="display:none" onchange="handleStoreLogoFile(event)">
-          </label>
-          ${state.store.logo ? `<button type="button" class="btn d s" onclick="state.store.logo=''; saveLocalState(); render();">Hapus Logo</button>` : ''}
-        </div>
-        ${state.store.logo ? `<div style="margin-top:8px"><img src="${esc(state.store.logo)}" alt="Preview Logo" style="max-height:52px;object-fit:contain;border-radius:6px"></div>` : ''}
-        <label>Alamat</label>
-        <input id="stAddr" type="text" value="${esc(state.store.address)}">
-        <label>No. telepon / WhatsApp</label>
-        <input id="stPhone" type="text" value="${esc(state.store.phone)}">
-        <div class="two" style="gap:8px">
-          <div>
-            <label>TikTok</label>
-            <input id="stTiktok" type="text" placeholder="@dpawiro" value="${esc(state.store.tiktok || '')}">
-          </div>
-          <div>
-            <label>Instagram</label>
-            <input id="stInstagram" type="text" placeholder="@dpawiro" value="${esc(state.store.instagram || '')}">
-          </div>
-        </div>
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Pajak / PB1 (%)</label>
-            <input id="stTax" type="number" min="0" max="100" step="0.5" value="${Number(state.store.taxPct) || 0}">
-          </div>
-          <div>
-            <label>Service Charge (%)</label>
-            <input id="stService" type="number" min="0" max="100" step="0.5" value="${Number(state.store.servicePct) || 0}">
-          </div>
-        </div>
-        <label>Catatan kaki struk</label>
-        <input id="stFooter" type="text" value="${esc(state.store.footer)}">
-        <button type="submit" class="btn s" style="margin-top:12px">Simpan Pengaturan Toko</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2 style="margin:0 0 8px">Manajemen Outlet & Cabang (${(state.outlets || []).length})</h2>
-      <div class="mut" style="margin-bottom:8px">Outlet aktif: <strong class="ok">${esc(getActiveOutlet()?.name || state.store.name || "D'PAWIRO")}</strong></div>
-      <div style="margin-bottom:10px">
-        ${(state.outlets || []).map((o) => {
-          const isCur = o.id === (getActiveOutlet()?.id);
-          return `
-            <div class="row sp" style="padding:7px 8px;border:1px solid var(--ln);border-radius:8px;margin-bottom:6px;${isCur ? 'border-color:var(--pri)' : ''}">
-              <div>
-                <strong>${esc(o.name)}</strong> ${isCur ? '<span class="ok">(Aktif)</span>' : ''}
-                <div class="mut">${esc(o.address || 'Alamat belum diisi')}${o.phone ? ` • ${esc(o.phone)}` : ''}</div>
-              </div>
-              <div class="row" style="gap:4px">
-                ${!isCur ? `<button type="button" class="btn s" onclick="switchActiveOutlet('${esc(o.id)}')">Pakai</button>` : ''}
-                ${(state.outlets || []).length > 1 ? `<button type="button" class="btn d s" onclick="deleteOutletItem('${esc(o.id)}')">Hapus</button>` : ''}
-              </div>
+  const tokoOutletHtml = (function() {
+    const activeOut = getActiveOutlet();
+    const outletsList = Array.isArray(state.outlets) && state.outlets.length ? state.outlets : DEFAULT_OUTLETS;
+    const outletRows = outletsList.map((o) => {
+      const isCur = o.id === activeOut?.id;
+      const bkt = state.outletData?.[o.id] || {};
+      const ordCount = Array.isArray(bkt.orders) ? bkt.orders.length : (isCur ? state.orders.length : 0);
+      const menuCount = Array.isArray(bkt.menu) ? bkt.menu.length : (isCur ? state.menu.length : 0);
+      return `
+        <tr>
+          <td>
+            <strong>${esc(o.name)}</strong> ${isCur ? '<span class="ok">(Outlet Aktif)</span>' : ''}
+            <div class="mut">${o.address ? `${esc(o.address)} • ` : ''}${menuCount} menu • ${ordCount} transaksi</div>
+          </td>
+          <td class="n">
+            <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
+              ${!isCur ? `<button type="button" class="btn s" onclick="switchActiveOutlet('${esc(o.id)}')">Pakai Outlet</button>` : ''}
+              ${outletsList.length > 1 ? `<button type="button" class="btn d s" onclick="deleteOutletItem('${esc(o.id)}')">Hapus</button>` : ''}
             </div>
-          `;
-        }).join('')}
-      </div>
-      <form onsubmit="addOutletItem(event)">
-        <label style="margin-top:0">Nama outlet baru</label>
-        <input id="outName" type="text" required placeholder="Contoh: D'PAWIRO Cabang Seturan">
-        <label>Alamat outlet</label>
-        <input id="outAddr" type="text" placeholder="Contoh: Jl. Seturan Raya, Sleman">
-        <label>No. telepon / WhatsApp outlet</label>
-        <input id="outPhone" type="text" placeholder="Contoh: 0812-xxxx-xxxx">
-        <label>Data awal outlet baru</label>
-        <select id="outInitMode">
-          <option value="empty">Kosong (menu, stok, dan transaksi mulai dari nol)</option>
-          <option value="copy_menu">Salin daftar menu & resep (stok & transaksi mulai dari nol)</option>
-        </select>
-        <button type="submit" class="btn s" style="margin-top:10px">+ Tambah Outlet</button>
-      </form>
-    </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
-    <div class="card">
-      <h2 style="margin:0 0 8px">Sinkronisasi Server & Device Lain</h2>
-      <div class="mut" style="line-height:1.5">
-        <div>Akun: <strong>${esc(state.user?.email || 'Tidak masuk')}</strong></div>
-        <div>Server / Firebase: <strong>${esc(cfg?.projectId || 'Belum diatur')}</strong></div>
-        <div>Terakhir sinkron: <strong>${esc(state.lastSyncAt ? new Date(state.lastSyncAt).toLocaleString('id-ID') : 'Belum pernah')}</strong></div>
+    return `
+      <div class="card">
+        <div class="row sp" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <h2 style="margin:0">Multi-Outlet &amp; Sinkronisasi Server</h2>
+            <div class="mut">Outlet aktif: <strong>${esc(activeOut?.name || "D'PAWIRO Pusat")}</strong>${state.lastSyncAt ? ` • Sync terakhir: ${esc(new Date(state.lastSyncAt).toLocaleTimeString('id-ID'))}` : ''}</div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn g s" onclick="syncFromFirestore(false)">Tarik Data Server</button>
+            <button type="button" class="btn s" onclick="syncToFirestore(false)">Kirim ke Server</button>
+          </div>
+        </div>
+        <form onsubmit="addOutletItem(event)" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln)">
+          <h3 style="margin:0 0 6px 0">Tambah Outlet Baru</h3>
+          <div class="two" style="gap:8px">
+            <div>
+              <label style="margin-top:0">Nama outlet baru</label>
+              <input id="outName" type="text" required placeholder="Contoh: D'PAWIRO Cabang Seturan">
+            </div>
+            <div>
+              <label style="margin-top:0">Mode data awal outlet</label>
+              <select id="outInitMode">
+                <option value="empty">Outlet Baru Kosong (transaksi &amp; stok mulai dari 0)</option>
+                <option value="copy_menu">Salin Daftar Menu &amp; Resep (transaksi &amp; stok mulai dari 0)</option>
+              </select>
+            </div>
+          </div>
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Alamat outlet</label>
+              <input id="outAddr" type="text" placeholder="Alamat cabang...">
+            </div>
+            <div>
+              <label>No. HP / WA outlet</label>
+              <input id="outPhone" type="text" placeholder="08xxxxxxxxxx">
+            </div>
+          </div>
+          <button type="submit" class="btn s" style="margin-top:10px">+ Buat Outlet Baru</button>
+        </form>
+        <div class="tw" style="margin-top:10px">
+          <table>
+            <thead>
+              <tr><th>Outlet</th><th class="n">Aksi</th></tr>
+            </thead>
+            <tbody>${outletRows}</tbody>
+          </table>
+        </div>
       </div>
-      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn g s" onclick="dbM()">Sambungkan database (Firebase)</button>
-        <button type="button" class="btn d s" onclick="logout()">Keluar</button>
+
+      <div class="card">
+        <h2 style="margin-top:0">Pengaturan Struk &amp; Toko</h2>
+        <form onsubmit="saveStoreSettings(event)">
+          <label style="margin-top:0">Nama usaha / outlet</label>
+          <input id="stName" type="text" value="${esc(st.name || "D'PAWIRO")}">
+          <label>Logo struk (URL atau upload gambar)</label>
+          <input id="stLogo" type="text" value="${esc(st.logo || '')}" placeholder="https://... atau pilih file gambar di bawah" oninput="if(typeof state!=='undefined'&&state.store){state.store.logo=this.value.trim(); if(typeof writeLogoBackupV273==='function') writeLogoBackupV273(state.store.logo); if(typeof writeStoreBackupV275==='function') writeStoreBackupV275(state.store);}">
+          <input type="file" accept="image/*" style="margin-top:6px" onchange="handleStoreLogoFile(event)">
+          ${st.logo ? `<div class="row" style="margin-top:8px;gap:8px;align-items:center"><img src="${esc(st.logo)}" alt="Logo" style="height:44px;width:44px;object-fit:contain;border:1px solid var(--ln);border-radius:6px"><button type="button" class="btn d s" onclick="if(document.getElementById('stLogo'))document.getElementById('stLogo').value=''; state.store.logo=''; writeLogoBackupV273(''); writeStoreBackupV275(state.store); saveLocalState(); render(); toast('Logo dihapus');">Hapus Logo</button></div>` : ''}
+          <label>Alamat</label>
+          <input id="stAddr" type="text" value="${esc(st.address || '')}">
+          <label>No. HP / WA</label>
+          <input id="stPhone" type="text" value="${esc(st.phone || '')}">
+          <div class="two" style="gap:8px">
+            <div>
+              <label>TikTok</label>
+              <input id="stTiktok" type="text" value="${esc(st.tiktok || '')}" placeholder="@dpawiro">
+            </div>
+            <div>
+              <label>Instagram</label>
+              <input id="stInstagram" type="text" value="${esc(st.instagram || '')}" placeholder="@dpawiro">
+            </div>
+          </div>
+          <div class="two" style="gap:8px">
+            <div>
+              <label>Pajak / PB1 (%)</label>
+              <input id="stTax" type="number" min="0" max="100" step="0.5" value="${Number(st.taxPct) || 0}">
+            </div>
+            <div>
+              <label>Service Charge (%)</label>
+              <input id="stService" type="number" min="0" max="100" step="0.5" value="${Number(st.servicePct) || 0}">
+            </div>
+          </div>
+          <label>Catatan kaki struk</label>
+          <input id="stFooter" type="text" value="${esc(st.footer || '')}">
+          <button type="submit" class="btn" style="margin-top:10px">Simpan Pengaturan Struk</button>
+        </form>
       </div>
-      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn s" onclick="syncFromFirestore(false)">Tarik Data (Device Lain)</button>
-        <button type="button" class="btn s" onclick="syncToFirestore(false)">Kirim Data ke Server</button>
-        <button type="button" class="btn g s" onclick="exportBackupJSON()">Backup JSON</button>
-        <label class="btn g s" style="margin:0;cursor:pointer">
-          Pulihkan JSON
-          <input type="file" accept=".json,application/json" style="display:none" onchange="importBackupJSON(event)">
-        </label>
-        <button type="button" class="btn d s" onclick="resetOrdersOnly()">Reset Riwayat</button>
+
+      <div class="card">
+        <h2 style="margin-top:0">Akun, Database & Backup Data</h2>
+        <div class="mut" style="margin-bottom:8px">
+          Akun: <strong>${esc(state.user?.email || 'Belum masuk')}</strong> • Database: <strong>${esc(cfg?.projectId || 'Belum diatur')}</strong>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn g s" onclick="dbM()">Atur Firebase</button>
+          <button type="button" class="btn g s" onclick="exportBackupJSON()">Backup JSON</button>
+          <label class="btn g s" style="margin:0;cursor:pointer">
+            Restore JSON
+            <input type="file" accept="application/json" style="display:none" onchange="importBackupJSON(event)">
+          </label>
+          <button type="button" class="btn g s" onclick="logout()">Keluar Akun</button>
+          <button type="button" class="btn d s" onclick="resetOrdersOnly()">Reset Riwayat &amp; Kas Keluar</button>
+        </div>
       </div>
-    </div>
+    `;
+  })();
+
+  let activeSectionHtml = menuOnlyHtml;
+  if (subTab === 'laporan') activeSectionHtml = laporanOnlyHtml;
+  else if (subTab === 'pelanggan_diskon') activeSectionHtml = pelangganDiskonHtml;
+  else if (subTab === 'stok') activeSectionHtml = stokOnlyHtml;
+  else if (subTab === 'bahan_resep') activeSectionHtml = bahanResepHtml;
+  else if (subTab === 'printer') activeSectionHtml = printerHtml;
+  else if (subTab === 'toko_outlet') activeSectionHtml = tokoOutletHtml;
+
+  return `
+    ${subNav}
+    ${activeSectionHtml}
   `;
-
-  if (subTab === 'laporan') return `${subNav}${laporanOnlyHtml}`;
-  if (subTab === 'pelanggan_diskon') return `${subNav}${pelangganDiskonHtml}`;
-  if (subTab === 'stok') return `${subNav}${stokSectionHtml}`;
-  if (subTab === 'bahan_resep') return `${subNav}${bahanResepSectionHtml}`;
-  if (subTab === 'printer') return `${subNav}${printerSectionHtml}`;
-  if (subTab === 'toko_outlet') return `${subNav}${tokoOutletHtml}`;
-  return `${subNav}${menuOnlyHtml}`;
-}
-
-function bindMobileBarClick() {
-  const barb = document.getElementById('barb');
-  if (!barb) return;
-  barb.type = 'button';
-  barb.onclick = () => {
-    if (state.tab !== 'kasir') {
-      state.tab = 'kasir';
-    }
-    setMobileCartView(true);
-  };
 }
 
 function renderMobileBar() {
   const bar = document.getElementById('bar');
-  const barb = document.getElementById('barb');
-  if (!bar || !barb) return;
-  bindMobileBarClick();
-  const count = Array.isArray(state.cart)
-    ? state.cart.reduce((s, x) => s + (Number(x.qty) || 0), 0)
-    : 0;
-  if (state.tab === 'kasir' && isMobileKasirScreen() && !state.mobileCartView && count > 0) {
-    bar.style.display = 'block';
-    bar.style.zIndex = '60';
-    barb.disabled = false;
-    barb.textContent = `Keranjang & Bayar (${count} item) • ${rp(cartTotal())}`;
-  } else {
+  const btn = document.getElementById('barb');
+  if (!bar || !btn) return;
+  const count = state.cart.reduce((x, y) => x + y.qty, 0);
+  if (state.tab !== 'kasir' || state.mobileCartView || count <= 0 || !isMobileKasirScreen()) {
     bar.style.display = 'none';
+    return;
   }
+  bar.style.display = 'block';
+  btn.innerHTML = `🛒 ${count} item &nbsp;•&nbsp; ${rp(cartTotal())} &nbsp;→&nbsp; Lihat Pesanan`;
+  btn.onclick = () => setMobileCartView(true);
 }
 
 function render() {
   renderHeader();
   const v = document.getElementById('v');
   if (!v) return;
-
-  if (state.tab !== 'kasir' && state.mobileCartView) {
-    state.mobileCartView = false;
-  }
-  if (state.tab === 'kasir' && state.mobileCartView && !state.cart.length && !(state.savedBills && state.savedBills.length)) {
-    state.mobileCartView = false;
-  }
-
   if (state.tab === 'riwayat') {
     v.innerHTML = renderRiwayat();
   } else if (state.tab === 'kelola') {
@@ -5860,51 +6054,40 @@ function render() {
     renderCart();
   }
   renderMobileBar();
+  updateAuthGate();
 }
 
-function handleViewportChange() {
-  renderMobileBar();
-  renderHeader();
-}
-
-window.addEventListener('resize', handleViewportChange);
-window.addEventListener('orientationchange', () => {
-  setTimeout(handleViewportChange, 120);
-});
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((r) => r.unregister());
-    }).catch(() => {});
+(function () {
+  let lastMob = null;
+  let tmr = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => {
+      const now = window.innerWidth <= 700;
+      if (lastMob === null) { lastMob = now; return; }
+      if (now !== lastMob) { lastMob = now; if (typeof render === 'function') render(); }
+    }, 150);
   });
-}
-
-(async function boot() {
-  try {
-    applyTheme();
-    if (typeof hydrateOutletData === 'function') {
-      hydrateOutletData(state.activeOutletId || 'out_pusat');
-    }
-    saveLocalState();
-    await openIDB();
-    await initFirebase();
-  } catch (err) {
-    console.error('Boot error:', err);
-  } finally {
-    try { updateAuthGate(); } catch (_) {}
-    try { render(); } catch (_) {}
-  }
+  lastMob = window.innerWidth <= 700;
 })();
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && Array.isArray(state.printers)) {
-    state.printers.forEach((p) => {
-      if (p.enabled !== false) p.connected = false;
+window.addEventListener('DOMContentLoaded', async () => {
+  applyTheme();
+  const lgForm = document.querySelector('#lg form');
+  if (lgForm) {
+    lgForm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      login();
     });
-    saveLocalState();
-    if (state.tab === 'kelola' && state.manageSubTab === 'printer') {
-      render();
-    }
   }
+  const lgBtn = document.querySelector('#lg button[type="submit"]');
+  if (lgBtn && !lgBtn.closest('form')) {
+    lgBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      login();
+    });
+  }
+  render();
+  await openIDB();
+  await initFirebase();
 });
