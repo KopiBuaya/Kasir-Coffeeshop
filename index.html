@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#36527e">
+<meta name="theme-color" content="#9b1c25">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
@@ -13,31 +13,31 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
   :root {
-    --bg: #fbfcfe;
+    --bg: #fdf7f6;
       --sf: #ffffff;
-      --tx: #1c2740;
-      --mut: #5b6781;
-      --ln: #e6eaf2;
-      --pri: #36527e;
-      --pri-2: #2b4268;
-      --pri-soft: #f9e1e9;
-      --pri-tx: #36527e;
+      --tx: #2a1315;
+      --mut: #6e5558;
+      --ln: #ecd9d7;
+      --pri: #9b1c25;
+      --pri-2: #7f1520;
+      --pri-soft: #f8e8e7;
+      --pri-tx: #9b1c25;
       --on-pri: #ffffff;
       --ok: #15803d;
       --bad: #b91c1c;
       --warn: #b45309;
   }
   html[data-theme="dark"] {
-    --bg: #121826;
-      --sf: #1b2335;
-      --tx: #eaeef7;
-      --mut: #a9b4cc;
-      --ln: #2e3a54;
-      --pri: #8fa9d6;
-      --pri-2: #7a97c9;
-      --pri-soft: #3a2630;
-      --pri-tx: #a9c0e8;
-      --on-pri: #0f1a2e;
+    --bg: #1c0e10;
+      --sf: #2a1618;
+      --tx: #f7ebea;
+      --mut: #cfb0b2;
+      --ln: #4a2c2f;
+      --pri: #d9646d;
+      --pri-2: #c9535d;
+      --pri-soft: #3d2023;
+      --pri-tx: #f0a3a8;
+      --on-pri: #2a0a0d;
       --ok: #86efac;
       --bad: #fca5a5;
       --warn: #fcd34d;
@@ -133,12 +133,12 @@
 
 <div id="t"></div>
 
-<script src="app_update-v2_7_4-pdf-table.js?v=2.9.6"></script>
-<script src="bluetooth-printer-dpawiro.js?v=2.9.6"></script>
+<script src="app_update-v2_7_4-pdf-table.js?v=2.9.8"></script>
+<script src="bluetooth-printer-dpawiro.js?v=2.9.8"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=2.9.6').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=2.9.8').catch(() => {});
     });
   }
 </script>
