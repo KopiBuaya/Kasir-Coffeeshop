@@ -722,30 +722,34 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #faf6f1;
+      --bg: #fbfcfe;
       --sf: #ffffff;
-      --tx: #2b2118;
-      --mut: #6b5d51;
-      --ln: #e3d8cc;
-      --pri: #8c4f2b;
-      --pri-2: #733e20;
-      --pri-soft: #f3e6da;
-      --ok: #3d7a52;
-      --bad: #c0392b;
+      --tx: #1c2740;
+      --mut: #5b6781;
+      --ln: #e6eaf2;
+      --pri: #36527e;
+      --pri-2: #2b4268;
+      --pri-soft: #f9e1e9;
+      --pri-tx: #36527e;
+      --on-pri: #ffffff;
+      --ok: #15803d;
+      --bad: #b91c1c;
       --warn: #b45309;
     }
     html[data-theme="dark"] {
-      --bg: #1a1512;
-      --sf: #241e19;
-      --tx: #f1e8df;
-      --mut: #b3a496;
-      --ln: #3b3129;
-      --pri: #e0a176;
-      --pri-2: #cf8c5e;
-      --pri-soft: #33271f;
-      --ok: #8fcf9f;
-      --bad: #f08a7e;
-      --warn: #f2c46d;
+      --bg: #121826;
+      --sf: #1b2335;
+      --tx: #eaeef7;
+      --mut: #a9b4cc;
+      --ln: #2e3a54;
+      --pri: #8fa9d6;
+      --pri-2: #7a97c9;
+      --pri-soft: #3a2630;
+      --pri-tx: #a9c0e8;
+      --on-pri: #0f1a2e;
+      --ok: #86efac;
+      --bad: #fca5a5;
+      --warn: #fcd34d;
     }
     body {
       background: var(--bg);
@@ -767,7 +771,7 @@ function ensureKasirStyles() {
     }
     .btn.g:hover:not(:disabled), .btn.g.on {
       background: var(--pri);
-      color: var(--bg);
+      color: var(--on-pri);
       border-color: var(--pri);
     }
     .badge {
@@ -793,7 +797,7 @@ function ensureKasirStyles() {
     .warn { color: var(--warn); }
     .btn {
       background: var(--pri);
-      color: var(--bg);
+      color: var(--on-pri);
       border: 1px solid var(--pri);
       border-radius: 8px;
       padding: 7px 12px;
@@ -806,12 +810,12 @@ function ensureKasirStyles() {
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn.g {
       background: var(--pri-soft);
-      color: var(--pri);
+      color: var(--pri-tx);
       border-color: transparent;
     }
     .btn.g:hover:not(:disabled), .btn.g.on {
       background: var(--pri);
-      color: var(--bg);
+      color: var(--on-pri);
       border-color: var(--pri);
     }
     .btn.d {
@@ -821,10 +825,10 @@ function ensureKasirStyles() {
     }
     .btn.d:hover:not(:disabled) {
       background: var(--pri);
-      color: var(--bg);
+      color: var(--on-pri);
       border-color: var(--pri);
     }
-    .btn.s { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .btn.s { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
     .tab {
       background: transparent;
       color: var(--mut);
@@ -835,13 +839,13 @@ function ensureKasirStyles() {
     }
     .tab.on {
       background: var(--pri-soft);
-      color: var(--pri);
+      color: var(--pri-tx);
       border-color: var(--ln);
     }
     .badge {
       display: inline-block;
       background: var(--pri-soft);
-      color: var(--pri);
+      color: var(--pri-tx);
       border-radius: 999px;
       padding: 2px 8px;
       font-size: 11px;
@@ -859,7 +863,7 @@ function ensureKasirStyles() {
       cursor: pointer;
       color: var(--tx);
     }
-    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(140, 79, 43, 0.16); }
+    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(54, 82, 126, 0.18); }
     .var-box {
       margin-top: 12px;
       padding: 12px;
@@ -882,7 +886,7 @@ function ensureKasirStyles() {
     }
     .var-pill.on {
       background: var(--pri);
-      color: var(--bg);
+      color: var(--on-pri);
       border-color: var(--pri);
     }
     #v {
@@ -917,7 +921,7 @@ function ensureKasirStyles() {
     #nav { position: fixed; z-index: 50; display: flex; background: var(--sf); border-top: 1px solid var(--ln); }
     #nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--mut); font-size: 11px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
     #nav button .ic { font-size: 20px; line-height: 1; }
-    #nav button.on { color: var(--pri); background: var(--pri-soft); }
+    #nav button.on { color: var(--pri-tx); background: var(--pri-soft); }
 
     .kasir-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
     .menu-tools { position: sticky; top: var(--hd-h); z-index: 20; background: var(--bg); padding: 8px 0 8px; margin: -4px 0 4px; }
@@ -930,7 +934,7 @@ function ensureKasirStyles() {
     .pr { min-height: 104px; padding: 12px; gap: 3px; justify-content: space-between; border-radius: 14px; }
     .pr:active { transform: scale(0.98); }
     .pr .nm { font-weight: 700; font-size: 14.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .pr .pc { font-weight: 800; font-size: 15px; color: var(--pri); }
+    .pr .pc { font-weight: 800; font-size: 15px; color: var(--pri-tx); }
     .pr .mt { font-size: 11.5px; color: var(--mut); }
     .pr .badge { align-self: flex-start; }
 
@@ -964,7 +968,7 @@ function ensureKasirStyles() {
     #cart .chipsw .btn { border-radius: 999px; }
     #cart .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn { min-height: 38px; }
-    .btn.s { min-height: 32px; }
+    .btn.s { min-height: 38px; }
 
     #bar { left: 0; right: 0; bottom: calc(var(--nav-h) + var(--sab)); background: transparent; border: 0; padding: 0 12px 8px; z-index: 55; pointer-events: none; }
     #barb { pointer-events: auto; min-height: 50px; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.22); font-size: 15px; }
@@ -1007,6 +1011,15 @@ function ensureKasirStyles() {
       #cart .cart-foot .btn { min-height: 40px; }
       #cart .tot { font-size: 19px; }
     }
+
+    /* Tombol cetak besar */
+    .print-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .print-actions .pbtn.main { grid-column: 1 / -1; }
+    .print-actions .pbtn.wide { grid-column: span 3; }
+    .pbtn { min-height: 52px; font-size: 15px; font-weight: 800; padding: 10px 8px; border-radius: 12px; line-height: 1.2; text-align: center; display: flex; align-items: center; justify-content: center; }
+    .pbtn.main { min-height: 58px; font-size: 17px; }
+    .print-actions.two { grid-template-columns: 1fr 1fr; }
+    .print-actions.two .pbtn.main { grid-column: 1 / -1; }
     @media print { #nav, #hd, #bar { display: none !important; } }
   `;
   document.head.appendChild(st);
@@ -2259,13 +2272,13 @@ function showReceipt(orderId) {
       </div>
     </div>
     ${ord.status === 'refunded' ? `<div class="card" style="padding:8px;margin-top:10px;border-color:var(--bad)"><strong class="bad">STATUS: DIBATALKAN / REFUND</strong>${ord.refundReason ? `<div class="mut">Alasan: ${esc(ord.refundReason)}</div>` : ''}</div>` : ''}
-    <div class="row np" style="margin-top:14px;justify-content:flex-end;flex-wrap:wrap;gap:6px">
-      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
-      ${ord.status !== 'refunded' ? `<button type="button" class="btn d s" onclick="openRefundModal('${esc(ord.id)}')">Batal / Refund</button>` : ''}
-      <button type="button" class="btn g s" onclick="printStationTicket('${esc(ord.id)}', 'pesanan')">Cetak Pesanan</button>
-      <button type="button" class="btn g s" onclick="printStationTicket('${esc(ord.id)}', 'dapur')">Printer Dapur</button>
-      <button type="button" class="btn g s" onclick="printStationTicket('${esc(ord.id)}', 'bar')">Meja Bar</button>
-      <button type="button" class="btn s" onclick="printStationTicket('${esc(ord.id)}', 'tagihan')">Cetak Tagihan</button>
+    <div class="print-actions np">
+      <button type="button" class="btn pbtn main" onclick="printStationTicket('${esc(ord.id)}', 'tagihan')">🖨 Cetak Tagihan / Struk</button>
+      <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'pesanan')">Cetak Pesanan</button>
+      <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'dapur')">Printer Dapur</button>
+      <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'bar')">Meja Bar</button>
+      ${ord.status !== 'refunded' ? `<button type="button" class="btn d pbtn" style="grid-column:span 2" onclick="openRefundModal('${esc(ord.id)}')">Batal / Refund</button>` : ''}
+      <button type="button" class="btn g pbtn" style="${ord.status !== 'refunded' ? '' : 'grid-column:1 / -1'}" onclick="cm()">Tutup</button>
     </div>
   `);
 }
@@ -3914,7 +3927,7 @@ function renderRiwayat() {
       <td class="n"><strong class="${isRef ? 'bad' : ''}">${isRef ? '-' : ''}${rp(o.total)}</strong></td>
       <td class="n">
         <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
-          <button type="button" class="btn g s" onclick="showReceipt('${esc(o.id)}')">Cetak Ulang</button>
+          <button type="button" class="btn g s" style="min-height:44px;font-size:14px;font-weight:800;padding:8px 16px" onclick="showReceipt('${esc(o.id)}')">🖨 Cetak Ulang</button>
           ${!isRef ? `<button type="button" class="btn d s" onclick="openRefundModal('${esc(o.id)}')">Refund</button>` : ''}
         </div>
       </td>
@@ -4856,6 +4869,39 @@ function splitOrderItemsForStations(ord) {
   return { kitchenItems, barItems };
 }
 
+function getPrinterCategories(p) {
+  return Array.isArray(p && p.categories) ? p.categories : [];
+}
+
+function getItemCategoryName(it) {
+  const m = state.menu.find((x) => x.id === it.id);
+  return (m && m.cat) || it.cat || it.category || '';
+}
+
+// Item yang harus dicetak di printer tertentu.
+// Jika printer punya daftar kategori -> pakai kategori itu (pasti, tidak menebak).
+// Jika kosong -> cadangan: tebak dari nama menu (cara lama).
+function getItemsForPrinter(ord, p, stationMode) {
+  const all = ord.items || [];
+  if (stationMode !== 'dapur' && stationMode !== 'bar') return all;
+  const cats = getPrinterCategories(p);
+  if (cats.length) return all.filter((it) => cats.includes(getItemCategoryName(it)));
+  const { kitchenItems, barItems } = splitOrderItemsForStations(ord);
+  return stationMode === 'dapur' ? kitchenItems : barItems;
+}
+
+async function togglePrinterCategory(id, idx) {
+  const p = state.printers.find((x) => x.id === id);
+  const c = (state.categories || [])[idx];
+  if (!p || c == null) return;
+  const cur = new Set(getPrinterCategories(p));
+  if (cur.has(c)) cur.delete(c); else cur.add(c);
+  p.categories = Array.from(cur);
+  saveLocalState();
+  await syncToFirestore();
+  render();
+}
+
 function printStationTicket(orderId, stationMode) {
   const ord = state.orders.find((x) => x.id === orderId);
   if (!ord) return;
@@ -4869,11 +4915,11 @@ function printStationTicket(orderId, stationMode) {
   if (stationMode === 'dapur') {
     targetRole = 'dapur';
     title = 'TIKET DAPUR (MAKANAN)';
-    itemsToShow = kitchenItems.length ? kitchenItems : (ord.items || []);
+    itemsToShow = kitchenItems;
   } else if (stationMode === 'bar') {
     targetRole = 'bar';
     title = 'TIKET MEJA BAR (MINUMAN)';
-    itemsToShow = barItems.length ? barItems : (ord.items || []);
+    itemsToShow = barItems;
   } else if (stationMode === 'tagihan') {
     targetRole = 'tagihan';
     title = 'TAGIHAN / STRUK PEMBAYARAN';
@@ -4886,6 +4932,18 @@ function printStationTicket(orderId, stationMode) {
   }
   if (!matchedPrinters.length) {
     matchedPrinters = getPrintersByRole('tagihan');
+  }
+
+  if (stationMode === 'dapur' || stationMode === 'bar') {
+    const picked = new Set();
+    (matchedPrinters.length ? matchedPrinters : [null]).forEach((p) => {
+      getItemsForPrinter(ord, p, stationMode).forEach((it) => picked.add(it));
+    });
+    itemsToShow = (ord.items || []).filter((it) => picked.has(it));
+    if (!itemsToShow.length) {
+      toast(stationMode === 'dapur' ? 'Tidak ada item untuk Printer Dapur pada pesanan ini' : 'Tidak ada item untuk Meja Bar pada pesanan ini');
+      return;
+    }
   }
 
   const printerLabel = matchedPrinters.length
@@ -4945,9 +5003,9 @@ function printStationTicket(orderId, stationMode) {
       </div>
       ${stationMode === 'tagihan' && st.footer ? `<div class="mut" style="text-align:center;margin-top:8px">${esc(st.footer)}</div>` : ''}
     ` : ''}
-    <div class="row np" style="margin-top:14px;justify-content:flex-end;gap:6px;flex-wrap:wrap">
-      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
-      <button type="button" class="btn s" onclick="if (typeof printStationDirectOrBrowser === 'function') { printStationDirectOrBrowser('${esc(ord.id)}', '${esc(stationMode)}'); } else { window.print(); }">Cetak Sekarang</button>
+    <div class="print-actions two np">
+      <button type="button" class="btn pbtn main" onclick="if (typeof printStationDirectOrBrowser === 'function') { printStationDirectOrBrowser('${esc(ord.id)}', '${esc(stationMode)}'); } else { window.print(); }">🖨 Cetak Sekarang</button>
+      <button type="button" class="btn g pbtn" style="grid-column:1 / -1" onclick="cm()">Tutup</button>
     </div>
   `);
 }
@@ -4968,11 +5026,11 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
     ...(socials ? [{ text: socials, align: 'center' }] : []),
     '--------------------------------',
     { text: titleText, align: 'center', bold: true },
-    `No: ${ord.id || '-'}`,
-    ...(dt ? [`Tgl: ${dt}`] : []),
-    `Tipe: ${ord.orderType || 'Dine In'}${ord.tableNo ? ` | Meja ${ord.tableNo}` : ''}`,
-    `Plg : ${ord.customer || 'Pelanggan'}`,
-    ...(stationMode === 'tagihan' || stationMode === 'pesanan' ? [`Bayar: ${ord.method || 'Tunai'}`] : []),
+    `No    : ${ord.id || '-'}`,
+    ...(dt ? [`Tgl   : ${dt}`] : []),
+    `Tipe  : ${ord.orderType || 'Dine In'}${ord.tableNo ? ` / Meja ${ord.tableNo}` : ''}`,
+    `Plg   : ${ord.customer || 'Pelanggan'}`,
+    ...(stationMode === 'tagihan' || stationMode === 'pesanan' ? [`Bayar : ${ord.method || 'Tunai'}`] : []),
     ...(ord.note ? [`Catatan: ${ord.note}`] : []),
     '--------------------------------'
   ];
@@ -4981,10 +5039,11 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
     const qty = Number(it.qty) || 0;
     const price = Number(it.price) || 0;
     if (stationMode === 'dapur' || stationMode === 'bar') {
-      lines.push({ left: `${qty}x ${it.name}`, right: '' });
+      lines.push({ text: `${qty}x ${it.name}`, hang: String(qty).length + 2 });
     } else {
-      lines.push({ left: String(it.name || ''), right: rp(qty * price) });
-      lines.push({ left: `  ${qty} x ${rp(price)}`, right: '' });
+      // Baris 1: nama item (otomatis dibungkus). Baris 2: qty x harga ......... jumlah
+      lines.push(String(it.name || ''));
+      lines.push({ left: `  ${qty} x ${rp(price)}`, right: rp(qty * price) });
     }
   }
 
@@ -5034,11 +5093,11 @@ async function printStationDirectOrBrowser(orderId, stationMode) {
     if (stationMode === 'dapur') {
       targetRole = 'dapur';
       title = 'TIKET DAPUR (MAKANAN)';
-      itemsToShow = kitchenItems.length ? kitchenItems : (ord.items || []);
+      itemsToShow = kitchenItems;
     } else if (stationMode === 'bar') {
       targetRole = 'bar';
       title = 'TIKET MEJA BAR (MINUMAN)';
-      itemsToShow = barItems.length ? barItems : (ord.items || []);
+      itemsToShow = barItems;
     } else if (stationMode === 'tagihan') {
       targetRole = 'tagihan';
       title = 'TAGIHAN / STRUK PEMBAYARAN';
@@ -5060,8 +5119,18 @@ async function printStationDirectOrBrowser(orderId, stationMode) {
       typeof buildEscPosReceiptBytes === 'function' &&
       navigator.bluetooth
     ) {
-      const receiptLines = buildReceiptEscPosLines(ord, stationMode, title, itemsToShow);
+      const printedTo = [];
+      const skippedNames = [];
       for (const p of activePrinters) {
+        const pItems = getItemsForPrinter(ord, p, stationMode);
+        if ((stationMode === 'dapur' || stationMode === 'bar') && !pItems.length) {
+          skippedNames.push(p.name);
+          continue;
+        }
+        const pTitle = (getPrinterCategories(p).length && (stationMode === 'dapur' || stationMode === 'bar'))
+          ? (stationMode === 'dapur' ? 'TIKET DAPUR' : 'TIKET MEJA BAR')
+          : title;
+        const receiptLines = buildReceiptEscPosLines(ord, stationMode, pTitle, pItems);
         const is80mm = String(p.paperWidth || '').includes('80');
         const widthChars = is80mm ? 48 : 32;
         const maxLogoPx = is80mm ? 320 : 224;
@@ -5080,9 +5149,11 @@ async function printStationDirectOrBrowser(orderId, stationMode) {
         }
 
         await sendRawBytesToBluetoothPrinter(p.id, finalBytes);
+        printedTo.push(p.name);
       }
       if (typeof toast === 'function') {
-        toast(`Struk & pengaturan terkirim ke: ${activePrinters.map((p) => p.name).join(', ')}`);
+        if (printedTo.length) toast(`Tiket terkirim ke: ${printedTo.join(', ')}`);
+        else toast(`Tidak ada item untuk ${skippedNames.join(', ')} pada pesanan ini`);
       }
       return;
     }
@@ -5803,11 +5874,22 @@ function renderKelola() {
               <option value="pesanan" ${p.role === 'pesanan' ? 'selected' : ''}>Tiket Pesanan Umum</option>
             </select>
           </div>
+          ${(p.role === 'dapur' || p.role === 'bar') ? `
+            <div style="margin-top:8px">
+              <div class="mut" style="margin-bottom:4px"><b>Kategori yang dicetak di printer ini:</b></div>
+              <div class="chipsw" style="margin:4px 0">
+                ${(state.categories || []).map((c, ci) => {
+                  const on = getPrinterCategories(p).includes(c);
+                  return `<button type="button" class="btn s ${on ? '' : 'g'}" style="min-height:40px" onclick="togglePrinterCategory('${esc(p.id)}', ${ci})">${on ? '✓ ' : ''}${esc(c)}</button>`;
+                }).join('')}
+              </div>
+              <div class="mut">${getPrinterCategories(p).length ? 'Hanya item dari kategori bertanda ✓ yang dicetak di printer ini.' : 'Belum ada yang dipilih: sistem menebak dari nama menu (bisa tercampur). Pilih kategori agar pasti.'}</div>
+            </div>` : ''}
         </td>
         <td class="n">
           <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
             <button type="button" class="btn ${p.connected ? 'g' : ''} s" onclick="toggleReconnectPrinter('${esc(p.id)}')">${p.connected ? 'Putuskan BT' : 'Sambung BT'}</button>
-            <button type="button" class="btn g s" onclick="testPrintBluetoothPrinter('${esc(p.id)}')">Test Cetak</button>
+            <button type="button" class="btn g s" style="min-height:44px;font-size:14px;font-weight:800;padding:8px 16px" onclick="testPrintBluetoothPrinter('${esc(p.id)}')">🖨 Test Cetak</button>
             <button type="button" class="btn g s" onclick="togglePrinterDevice('${esc(p.id)}')">${p.enabled === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
             <button type="button" class="btn d s" onclick="deletePrinterDevice('${esc(p.id)}')">Hapus</button>
           </div>
