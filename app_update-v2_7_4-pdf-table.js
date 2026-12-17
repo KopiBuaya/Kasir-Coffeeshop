@@ -62,6 +62,13 @@ const DEFAULT_GLOBAL_DISCOUNT = {
   label: 'Diskon Keseluruhan'
 };
 
+const DEFAULT_SETTINGS = {
+  autoKitchen: true,   // kirim tiket dapur/bar saat Simpan & Kirim dan saat Bayar
+  autoReceipt: true,   // cetak struk otomatis setelah bayar
+  pinHash: '',
+  pinSalt: ''
+};
+
 const DEFAULT_INGREDIENTS = [
   { id: 'ing1', name: 'Biji Kopi / Bubuk Kopi', unit: 'gram', stock: 2500, costPerUnit: 120, minStock: 400 },
   { id: 'ing2', name: 'Susu UHT / SKM', unit: 'ml', stock: 5000, costPerUnit: 18, minStock: 1000 },
@@ -600,6 +607,10 @@ function loadLocalState() {
         tableNo: parsed.tableNo || '',
         selectedCustomerId: parsed.selectedCustomerId || '',
         activeBillId: parsed.activeBillId || '',
+        queueNo: parsed.queueNo || '',
+        queueSeq: Number(parsed.queueSeq) || 0,
+        queueDate: parsed.queueDate || '',
+        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}) },
         mobileCartView: Boolean(parsed.mobileCartView),
         note: parsed.note || '',
         orders: Array.isArray(parsed.orders) ? parsed.orders : [],
@@ -653,6 +664,10 @@ function loadLocalState() {
     tableNo: '',
     selectedCustomerId: '',
     activeBillId: '',
+    queueNo: '',
+    queueSeq: 0,
+    queueDate: '',
+    settings: { ...DEFAULT_SETTINGS },
     mobileCartView: false,
     note: '',
     orders: [],
@@ -1169,6 +1184,9 @@ async function syncFromFirestore(silent = false) {
     if (snap.exists) {
       const data = snap.data() || {};
       const preferredOutletId = state.activeOutletId;
+      if (data.settings && typeof data.settings === 'object') {
+        state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+      }
       if (Array.isArray(data.outlets) && data.outlets.length) state.outlets = data.outlets;
       if (data.outletData && typeof data.outletData === 'object') {
         state.outletData = cloneJson(data.outletData);
@@ -1259,6 +1277,7 @@ async function syncToFirestore(silent = true) {
       categoryDiscounts: state.categoryDiscounts,
       globalDiscount: state.globalDiscount,
       savedBills: state.savedBills,
+      settings: state.settings || DEFAULT_SETTINGS,
       updatedAt: nowIso,
       updatedBy: state.user.email || state.user.uid
     }, { merge: true });
@@ -1320,6 +1339,13 @@ async function deleteOutletItem(outletId) {
     toast('Minimal harus ada 1 outlet aktif');
     return;
   }
+  const ol = list.find((o) => o.id === outletId);
+  const okDel = await askConfirm({
+    title: 'Hapus outlet?',
+    message: `Outlet "${ol ? ol.name : outletId}" beserta SEMUA datanya (menu, transaksi, stok) akan dihapus.`,
+    needPin: true, danger: true, confirmText: 'Hapus Outlet', typeWord: 'HAPUS'
+  });
+  if (!okDel) return;
   state.outlets = list.filter((o) => o.id !== outletId);
   if (state.outletData && state.outletData[outletId]) {
     delete state.outletData[outletId];
@@ -1621,6 +1647,13 @@ async function saveCustomerEdit(e, custId) {
 }
 
 async function deleteCustomerItem(custId) {
+  const cu = (state.customers || []).find((x) => x.id === custId);
+  const okDel = await askConfirm({
+    title: 'Hapus pelanggan?',
+    message: `"${cu ? cu.name : custId}" akan dihapus dari daftar pelanggan.`,
+    danger: true, confirmText: 'Hapus'
+  });
+  if (!okDel) return;
   state.customers = (state.customers || []).filter((x) => x.id !== custId);
   if (state.selectedCustomerId === custId) state.selectedCustomerId = '';
   saveLocalState();
@@ -1869,11 +1902,683 @@ function changeQty(id, delta) {
       }
     }
   }
+  const wasSent = Number(state.cart[idx].sentQty) || 0;
   state.cart[idx].qty += delta;
+  if (delta < 0 && wasSent > 0 && state.cart[idx].qty < wasSent) {
+    toast('Item ini sudah dikirim ke dapur/bar. Kabari dapur jika dibatalkan.');
+  }
+  if (state.cart[idx].sentQty > state.cart[idx].qty) state.cart[idx].sentQty = Math.max(0, state.cart[idx].qty);
   if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
   saveLocalState();
   renderCart();
   renderMobileBar();
+}
+
+/* ===================== v3.0.0 — alur pesanan, cetak semua, PIN, ringkasan ===================== */
+
+function todayKey(d) {
+  const x = d || new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+}
+
+function isToday(iso) {
+  const d = new Date(iso);
+  return !Number.isNaN(d.getTime()) && todayKey(d) === todayKey();
+}
+
+/* ---------- Nomor antrean (Take Away) ----------
+   Dihitung dari transaksi + bill hari ini, jadi otomatis mulai lagi dari 001 tiap hari
+   dan tetap urut walau dipakai di beberapa HP. */
+function nextQueueSeq() {
+  const key = todayKey();
+  let max = 0;
+  for (const o of (state.orders || [])) if (o.queueDate === key) max = Math.max(max, Number(o.queueSeq) || 0);
+  for (const b of (state.savedBills || [])) if (b.queueDate === key) max = Math.max(max, Number(b.queueSeq) || 0);
+  return max + 1;
+}
+
+function fmtQueueNo(seq) {
+  return 'A-' + String(seq).padStart(3, '0');
+}
+
+function ensureQueueNo() {
+  if ((state.orderType || 'Dine In') !== 'Take Away') return;
+  if (state.queueNo && state.queueDate === todayKey()) return;
+  const seq = nextQueueSeq();
+  state.queueSeq = seq;
+  state.queueDate = todayKey();
+  state.queueNo = fmtQueueNo(seq);
+}
+
+function clearQueueNo() {
+  state.queueNo = '';
+  state.queueSeq = 0;
+  state.queueDate = '';
+}
+
+function setOrderType(tp) {
+  state.orderType = tp;
+  if (tp === 'Take Away') ensureQueueNo();
+  else clearQueueNo();
+  saveLocalState();
+  renderCart();
+}
+
+/* ---------- Item yang belum dikirim ke dapur/bar ---------- */
+function getUnsentItems(items) {
+  return (items || [])
+    .map((it) => ({ ...it, qty: (Number(it.qty) || 0) - (Number(it.sentQty) || 0) }))
+    .filter((it) => it.qty > 0);
+}
+
+function countUnsent(items) {
+  return getUnsentItems(items).reduce((s, it) => s + it.qty, 0);
+}
+
+// Hitung total bill dari daftar item tanpa mengubah keranjang yang sedang aktif
+function calcBillTotal(items, custId, manualDisc) {
+  const bak = { cart: state.cart, discount: state.discount, cust: state.selectedCustomerId };
+  try {
+    state.cart = items;
+    state.discount = Number(manualDisc) || 0;
+    state.selectedCustomerId = custId || '';
+    return calcTotals().total;
+  } finally {
+    state.cart = bak.cart;
+    state.discount = bak.discount;
+    state.selectedCustomerId = bak.cust;
+  }
+}
+
+/* ---------- PIN & dialog konfirmasi ---------- */
+function hasPin() {
+  return Boolean(state.settings && state.settings.pinHash);
+}
+
+async function hashPin(pin, salt) {
+  const text = `${salt}:${pin}`;
+  try {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return 'f' + h.toString(16);
+}
+
+async function verifyPin(pin) {
+  const s = state.settings || {};
+  if (!s.pinHash) return true;
+  return (await hashPin(String(pin || ''), s.pinSalt || '')) === s.pinHash;
+}
+
+function newSalt() {
+  try {
+    const a = new Uint8Array(8);
+    window.crypto.getRandomValues(a);
+    return Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+}
+
+// Dialog konfirmasi. Mengembalikan Promise<boolean>.
+// opts: title, message, confirmText, cancelText, danger, needPin, typeWord
+function askConfirm(opts) {
+  opts = opts || {};
+  return new Promise((resolve) => {
+    const old = document.getElementById('cfm');
+    if (old) old.remove();
+    const needPin = Boolean(opts.needPin) && hasPin();
+    const noPinWarn = Boolean(opts.needPin) && !hasPin();
+    const typeWord = opts.typeWord || '';
+    const wrap = document.createElement('div');
+    wrap.id = 'cfm';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+    wrap.innerHTML = `
+      <div style="width:100%;max-width:400px;max-height:92vh;overflow-y:auto;background:var(--sf);color:var(--tx);border:2px solid var(--ln);border-radius:14px;padding:16px">
+        <h2 style="margin:0 0 8px;font-size:18px">${esc(opts.title || 'Yakin?')}</h2>
+        <div style="font-size:15px;line-height:1.45;white-space:pre-line">${esc(opts.message || '')}</div>
+        ${typeWord ? `<label>Ketik <b>${esc(typeWord)}</b> untuk melanjutkan</label><input id="cfmWord" type="text" autocomplete="off" autocapitalize="characters">` : ''}
+        ${needPin ? `<label>Masukkan PIN</label><input id="cfmPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="PIN">` : ''}
+        ${noPinWarn ? `<div class="mut" style="margin-top:8px;font-size:13px">PIN belum diatur, jadi aksi ini belum terkunci. Atur PIN di Kelola › Toko &amp; Outlet › Keamanan.</div>` : ''}
+        <div id="cfmErr" class="bad" style="min-height:18px;margin-top:6px;font-size:13px"></div>
+        <div class="row" style="gap:8px;margin-top:6px">
+          <button type="button" id="cfmNo" class="btn g" style="flex:1;min-height:46px">${esc(opts.cancelText || 'Batal')}</button>
+          <button type="button" id="cfmYes" class="btn ${opts.danger ? 'd' : ''}" style="flex:1;min-height:46px">${esc(opts.confirmText || 'Ya, Lanjutkan')}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    const done = (v) => { wrap.remove(); resolve(v); };
+    const err = (m) => { const e = wrap.querySelector('#cfmErr'); if (e) e.textContent = m; };
+
+    const submit = async () => {
+      if (typeWord) {
+        const v = (wrap.querySelector('#cfmWord').value || '').trim().toUpperCase();
+        if (v !== String(typeWord).toUpperCase()) { err(`Ketik ${typeWord} dengan benar`); return; }
+      }
+      if (needPin) {
+        const now = Date.now();
+        if (window.__pinLockUntil && now < window.__pinLockUntil) {
+          err(`Terlalu banyak salah. Coba lagi ${Math.ceil((window.__pinLockUntil - now) / 1000)} detik lagi.`);
+          return;
+        }
+        const ok = await verifyPin(wrap.querySelector('#cfmPin').value || '');
+        if (!ok) {
+          window.__pinFails = (window.__pinFails || 0) + 1;
+          if (window.__pinFails >= 5) {
+            window.__pinLockUntil = Date.now() + 30000;
+            window.__pinFails = 0;
+            err('PIN salah 5 kali. Terkunci 30 detik.');
+          } else {
+            err('PIN salah');
+          }
+          return;
+        }
+        window.__pinFails = 0;
+      }
+      done(true);
+    };
+
+    wrap.querySelector('#cfmNo').onclick = () => done(false);
+    wrap.querySelector('#cfmYes').onclick = submit;
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap) done(false); });
+    wrap.querySelectorAll('input').forEach((inp) => inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); }));
+    setTimeout(() => {
+      const f = wrap.querySelector('#cfmWord') || wrap.querySelector('#cfmPin');
+      if (f) f.focus();
+    }, 60);
+  });
+}
+
+function openPinSetupModal() {
+  openModal(`
+    <div class="row sp" style="margin-bottom:8px">
+      <h2 style="margin:0">${hasPin() ? 'Ubah PIN' : 'Atur PIN'}</h2>
+      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
+    </div>
+    <div class="mut" style="margin-bottom:6px">PIN 4–6 angka. Dipakai untuk hapus data, refund, reset riwayat, dan restore backup. Catat PIN ini dan jangan dibagikan ke semua kasir.</div>
+    ${hasPin() ? `<label>PIN lama</label><input id="pinOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off">` : ''}
+    <label>PIN baru</label>
+    <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <label>Ulangi PIN baru</label>
+    <input id="pinNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <div id="pinErr" class="bad" style="min-height:18px;margin-top:6px;font-size:13px"></div>
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px">
+      <button type="button" class="btn g s" onclick="cm()">Batal</button>
+      <button type="button" class="btn s" onclick="savePinSetup()">Simpan PIN</button>
+    </div>
+  `);
+}
+
+async function savePinSetup() {
+  const errEl = document.getElementById('pinErr');
+  const setErr = (m) => { if (errEl) errEl.textContent = m; };
+  const nw = (document.getElementById('pinNew')?.value || '').trim();
+  const nw2 = (document.getElementById('pinNew2')?.value || '').trim();
+  if (hasPin()) {
+    const old = document.getElementById('pinOld')?.value || '';
+    if (!(await verifyPin(old))) { setErr('PIN lama salah'); return; }
+  }
+  if (!/^\d{4,6}$/.test(nw)) { setErr('PIN harus 4–6 angka'); return; }
+  if (nw !== nw2) { setErr('Ulangi PIN tidak sama'); return; }
+  const salt = newSalt();
+  state.settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}), pinSalt: salt, pinHash: await hashPin(nw, salt) };
+  saveLocalState();
+  await syncToFirestore();
+  cm();
+  render();
+  toast('PIN tersimpan');
+}
+
+async function removePin() {
+  const ok = await askConfirm({
+    title: 'Hapus PIN?',
+    message: 'Setelah PIN dihapus, hapus data, refund, dan reset riwayat tidak terkunci lagi.',
+    needPin: true,
+    danger: true,
+    confirmText: 'Hapus PIN'
+  });
+  if (!ok) return;
+  state.settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}), pinHash: '', pinSalt: '' };
+  saveLocalState();
+  await syncToFirestore();
+  render();
+  toast('PIN dihapus');
+}
+
+async function toggleSetting(key) {
+  state.settings = { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
+  state.settings[key] = !state.settings[key];
+  saveLocalState();
+  await syncToFirestore();
+  render();
+}
+
+function renderSecuritySettingsCard() {
+  const s = { ...DEFAULT_SETTINGS, ...(state.settings || {}) };
+  const row = (key, title, desc) => `
+    <div class="row sp" style="padding:10px 0;border-bottom:1px dashed var(--ln);gap:10px">
+      <div style="min-width:0"><b>${title}</b><div class="mut" style="font-size:13px">${desc}</div></div>
+      <button type="button" class="btn s ${s[key] ? '' : 'g'}" style="min-width:78px;min-height:44px;font-weight:800" onclick="toggleSetting('${key}')">${s[key] ? 'AKTIF' : 'MATI'}</button>
+    </div>`;
+  return `
+    <div class="card">
+      <h2 style="margin-top:0">Keamanan &amp; Alur Pesanan</h2>
+      <div class="row sp" style="padding:6px 0 10px;gap:10px;flex-wrap:wrap">
+        <div style="min-width:0">
+          <b>PIN pengaman:</b> ${hasPin() ? '<span class="ok">Aktif</span>' : '<span class="bad">Belum diatur</span>'}
+          <div class="mut" style="font-size:13px">Mengunci hapus menu/bahan/kategori/pengeluaran/outlet, refund, reset riwayat, restore backup, dan hapus bill yang sudah dikirim ke dapur.</div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn s" onclick="openPinSetupModal()">${hasPin() ? 'Ubah PIN' : 'Atur PIN'}</button>
+          ${hasPin() ? `<button type="button" class="btn d s" onclick="removePin()">Hapus PIN</button>` : ''}
+        </div>
+      </div>
+      ${row('autoKitchen', 'Kirim ke Dapur/Bar otomatis', 'Tiket dapur &amp; bar langsung tercetak saat <b>Simpan &amp; Kirim</b> dan saat <b>Bayar</b>. Item yang sudah terkirim tidak dicetak dua kali.')}
+      ${row('autoReceipt', 'Cetak struk otomatis setelah bayar', 'Struk langsung tercetak begitu pembayaran berhasil.')}
+    </div>`;
+}
+
+/* ---------- Cetak: inti pengiriman tiket lewat Bluetooth ---------- */
+// Mengembalikan { ok, fallback, error, printed[], skipped[], printedItems[] }
+async function printTicketBt(ord, stationMode, opts) {
+  opts = opts || {};
+  const st = getEffectiveStoreSettings();
+  const isStation = stationMode === 'dapur' || stationMode === 'bar';
+  let title = 'TIKET PESANAN';
+  let targetRole = 'pesanan';
+  if (stationMode === 'dapur') { targetRole = 'dapur'; title = 'TIKET DAPUR (MAKANAN)'; }
+  else if (stationMode === 'bar') { targetRole = 'bar'; title = 'TIKET MEJA BAR (MINUMAN)'; }
+  else if (stationMode === 'tagihan') { targetRole = 'tagihan'; title = 'TAGIHAN / STRUK PEMBAYARAN'; }
+
+  let printers = getPrintersByRole(targetRole);
+  if (opts.strict && isStation) {
+    // Tiket otomatis: hanya printer dapur/bar (atau Tiket Pesanan Umum), jangan ke printer struk kasir
+    if (!printers.length) printers = getPrintersByRole('pesanan');
+  } else {
+    if (!printers.length && targetRole !== 'pesanan') printers = getPrintersByRole('pesanan');
+    if (!printers.length) printers = getPrintersByRole('tagihan');
+  }
+
+  if (!printers.length) {
+    if (opts.strict && isStation) {
+      const split = splitOrderItemsForStations(ord);
+      const need = stationMode === 'dapur' ? split.kitchenItems : split.barItems;
+      if (!need.length) return { ok: true, printed: [], skipped: [], printedItems: [] };
+      return { ok: false, error: `Belum ada printer ${stationMode === 'dapur' ? 'Dapur' : 'Meja Bar'} yang aktif` };
+    }
+    return { ok: false, fallback: true, error: '' };
+  }
+  if (!navigator.bluetooth || typeof sendRawBytesToBluetoothPrinter !== 'function' || typeof buildEscPosReceiptBytes !== 'function') {
+    return { ok: false, fallback: true, error: 'Bluetooth tidak tersedia di browser ini' };
+  }
+
+  const printed = [];
+  const skipped = [];
+  const printedItems = new Set();
+  try {
+    for (const p of printers) {
+      const pItems = getItemsForPrinter(ord, p, stationMode);
+      if (isStation && !pItems.length) { skipped.push(p.name); continue; }
+      const pTitle = (getPrinterCategories(p).length && isStation)
+        ? (stationMode === 'dapur' ? 'TIKET DAPUR' : 'TIKET MEJA BAR')
+        : title;
+      const receiptLines = buildReceiptEscPosLines(ord, stationMode, pTitle, pItems);
+      const is80mm = String(p.paperWidth || '').includes('80');
+      const widthChars = is80mm ? 48 : 32;
+      const maxLogoPx = is80mm ? 320 : 224;
+      const textBytes = buildEscPosReceiptBytes(receiptLines, widthChars);
+
+      let logoBytes = null;
+      if (st.logo && stationMode === 'tagihan' && typeof imageSrcToEscPosRaster === 'function') {
+        logoBytes = await imageSrcToEscPosRaster(st.logo, maxLogoPx);
+      }
+      let finalBytes = textBytes;
+      if (logoBytes && logoBytes.length) {
+        finalBytes = new Uint8Array(logoBytes.length + textBytes.length);
+        finalBytes.set(logoBytes, 0);
+        finalBytes.set(textBytes, logoBytes.length);
+      }
+      await sendRawBytesToBluetoothPrinter(p.id, finalBytes);
+      printed.push(p.name);
+      pItems.forEach((it) => printedItems.add(it));
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error: (err && err.message) ? err.message : 'Cetak Bluetooth gagal',
+      printed,
+      skipped,
+      printedItems: Array.from(printedItems)
+    };
+  }
+  return { ok: true, printed, skipped, printedItems: Array.from(printedItems) };
+}
+
+function logPrintBatch(orderId, label) {
+  if (!Array.isArray(state.printLogs)) state.printLogs = [];
+  state.printLogs.unshift({
+    id: 'PRT-' + Date.now().toString().slice(-6),
+    time: new Date().toISOString(),
+    orderId,
+    station: label,
+    printers: 'Otomatis'
+  });
+  if (state.printLogs.length > 150) state.printLogs.length = 150;
+}
+
+// Kirim item yang BELUM terkirim ke printer Dapur & Bar, lalu tandai sentQty pada `items`.
+async function sendKitchenForItems(baseOrd, items) {
+  const delta = [];
+  (items || []).forEach((it, i) => {
+    const q = (Number(it.qty) || 0) - (Number(it.sentQty) || 0);
+    if (q > 0) delta.push({ ...it, qty: q, _idx: i });
+  });
+  if (!delta.length) return { ok: true, nothing: true, sentAny: false, errors: [] };
+
+  const tmp = { ...baseOrd, items: delta };
+  const errors = [];
+  const sentIdx = new Set();
+  let allOk = true;
+  for (const mode of ['dapur', 'bar']) {
+    const r = await printTicketBt(tmp, mode, { strict: true });
+    if (!r.ok) {
+      allOk = false;
+      if (r.error) errors.push(r.error);
+    }
+    (r.printedItems || []).forEach((it) => sentIdx.add(it._idx));
+  }
+  // Semua stasiun berhasil: item yang tidak masuk printer mana pun juga dianggap beres
+  if (allOk) delta.forEach((it) => sentIdx.add(it._idx));
+  sentIdx.forEach((i) => { items[i].sentQty = Number(items[i].qty) || 0; });
+  return { ok: allOk, nothing: false, sentAny: sentIdx.size > 0, errors };
+}
+
+async function sendBillToKitchen(billId, opts) {
+  opts = opts || {};
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b) return { ok: false };
+  if (!countUnsent(b.items)) {
+    if (!opts.quiet) toast('Semua item sudah terkirim ke dapur/bar');
+    return { ok: true, nothing: true };
+  }
+  if (window.__printBusy) { toast('Printer sedang dipakai, coba lagi sebentar'); return { ok: false }; }
+  window.__printBusy = true;
+  try {
+    toast('Mengirim ke dapur/bar…');
+    const round = (Number(b.kitchenRound) || 0) + 1;
+    const base = {
+      id: b.id,
+      time: new Date().toISOString(),
+      orderType: b.orderType || 'Dine In',
+      customer: (b.customer || '').trim() || 'Pelanggan',
+      tableNo: b.tableNo || '',
+      note: b.note || '',
+      queueNo: b.queueNo || '',
+      ticketNote: round > 1 ? `TAMBAHAN #${round}` : ''
+    };
+    const r = await sendKitchenForItems(base, b.items);
+    if (r.sentAny) {
+      b.kitchenRound = round;
+      b.kitchenSentAt = new Date().toISOString();
+      logPrintBatch(b.id, 'Kirim Dapur/Bar');
+    }
+    saveLocalState();
+    if (r.sentAny) await syncToFirestore();
+    render();
+    if (r.ok) toast(`Terkirim ke dapur/bar: ${formatBillLabel(b.customer, b.tableNo, b.queueNo)}`);
+    else toast(`Belum terkirim ke dapur/bar: ${r.errors[0] || 'cek printer'}. Coba lagi dari Bill Tersimpan.`);
+    return r;
+  } finally {
+    window.__printBusy = false;
+  }
+}
+
+// Struk + tiket dapur/bar (hanya item yang belum terkirim) dalam satu perintah
+async function printAllForOrder(orderId, opts) {
+  opts = opts || {};
+  const ord = state.orders.find((x) => x.id === orderId);
+  if (!ord) return;
+  if (window.__printBusy) { toast('Printer sedang dipakai, coba lagi sebentar'); return; }
+  const doStruk = opts.struk !== false;
+  const doKitchen = opts.kitchen !== false && ord.status !== 'refunded';
+  window.__printBusy = true;
+  const parts = [];
+  try {
+    toast('Mencetak…');
+    if (doKitchen && countUnsent(ord.items)) {
+      const round = (Number(ord.kitchenRound) || 0) + 1;
+      const r = await sendKitchenForItems({ ...ord, ticketNote: round > 1 ? `TAMBAHAN #${round}` : '' }, ord.items);
+      if (r.sentAny) { ord.kitchenRound = round; logPrintBatch(ord.id, 'Dapur/Bar'); }
+      parts.push(r.ok ? 'Dapur/Bar ✓' : `Dapur/Bar ✗ (${r.errors[0] || 'gagal'})`);
+    }
+    if (doStruk) {
+      const rs = await printTicketBt(ord, 'tagihan', {});
+      if (rs.ok) { parts.push('Struk ✓'); logPrintBatch(ord.id, 'Struk'); }
+      else parts.push(`Struk ✗ (${rs.error || 'printer struk belum diatur'})`);
+    }
+    saveLocalState();
+    await syncToFirestore();
+  } finally {
+    window.__printBusy = false;
+  }
+  toast(parts.join(' • ') || 'Semua item sudah terkirim, tidak ada yang perlu dicetak');
+}
+
+async function confirmClearCart() {
+  if (!state.cart.length) return;
+  const ok = await askConfirm({
+    title: 'Kosongkan keranjang?',
+    message: state.activeBillId
+      ? 'Perubahan pada bill yang sedang dibuka tidak disimpan. Bill aslinya tetap ada di Bill Tersimpan.'
+      : 'Semua item di keranjang akan dihapus.',
+    confirmText: 'Kosongkan',
+    danger: true
+  });
+  if (ok) clearCart(false);
+}
+
+/* ---------- Ringkasan hari ini (layar Kasir) ---------- */
+function renderTodaySummary() {
+  const todays = (state.orders || []).filter((o) => o.status !== 'refunded' && isToday(o.time));
+  const omzet = todays.reduce((s, o) => s + (Number(o.total) || 0), 0);
+  const bills = Array.isArray(state.savedBills) ? state.savedBills : [];
+  const openTotal = bills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+  const map = {};
+  for (const o of todays) {
+    for (const it of (o.items || [])) {
+      const m = (state.menu || []).find((x) => x.id === it.id);
+      const key = (m && m.name) || it.name || 'Item';
+      map[key] = (map[key] || 0) + (Number(it.qty) || 0);
+    }
+  }
+  const top = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const box = (label, val, cls) => `
+    <div style="min-width:0">
+      <div class="mut" style="font-size:12px">${label}</div>
+      <div class="${cls || ''}" style="font-weight:800;font-size:16px;white-space:nowrap">${val}</div>
+    </div>`;
+  return `
+    <div class="card" style="padding:10px;margin-bottom:10px">
+      <div style="display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:8px">
+        ${box('Omzet hari ini', rp(omzet), 'ok')}
+        ${box('Transaksi', String(todays.length))}
+        ${box('Bill terbuka', `${bills.length}${bills.length ? ` • ${rp(openTotal)}` : ''}`, bills.length ? 'warn' : '')}
+      </div>
+      <div class="mut" style="font-size:13px;margin-top:8px">
+        ${top.length
+          ? `<b>Terlaris:</b> ${top.map(([n, q], i) => `${i + 1}. ${esc(n)} (${q})`).join(' &nbsp; ')}`
+          : 'Belum ada penjualan hari ini.'}
+      </div>
+    </div>`;
+}
+
+/* ---------- Pindah meja & pisah bill ---------- */
+function billBlockedIfOpen(billId) {
+  if (state.activeBillId === billId) {
+    toast('Bill sedang dibuka di keranjang. Simpan atau kosongkan dulu.');
+    return true;
+  }
+  return false;
+}
+
+function openMoveTableModal(billId) {
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b || billBlockedIfOpen(billId)) return;
+  const used = (state.savedBills || [])
+    .filter((x) => x.id !== billId && (x.tableNo || '').trim())
+    .map((x) => esc(x.tableNo.trim()));
+  openModal(`
+    <div class="row sp" style="margin-bottom:8px">
+      <h2 style="margin:0">Pindah Meja</h2>
+      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
+    </div>
+    <div class="mut" style="margin-bottom:6px">${esc(formatBillLabel(b.customer, b.tableNo, b.queueNo))} • ${rp(b.total)}</div>
+    <label style="margin-top:0">Pindah ke meja nomor</label>
+    <input id="mvTable" type="text" placeholder="Contoh: 7" autocomplete="off">
+    ${used.length ? `<div class="mut" style="margin-top:6px;font-size:13px">Meja yang sedang punya bill: <b>${used.join(', ')}</b>. Jika dipilih, bill akan digabung.</div>` : ''}
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:12px">
+      <button type="button" class="btn g s" onclick="cm()">Batal</button>
+      <button type="button" class="btn s" onclick="confirmMoveTable('${esc(billId)}')">Pindahkan</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('mvTable')?.focus(), 60);
+}
+
+async function confirmMoveTable(billId) {
+  const nt = (document.getElementById('mvTable')?.value || '').trim();
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b) return;
+  if (!nt) { toast('Isi nomor meja tujuan'); return; }
+  if (nt.toLowerCase() === (b.tableNo || '').trim().toLowerCase()) { cm(); return; }
+  const other = (state.savedBills || []).find((x) => x.id !== billId && (x.tableNo || '').trim().toLowerCase() === nt.toLowerCase());
+  const hadSent = (b.items || []).some((it) => Number(it.sentQty) > 0);
+
+  if (other) {
+    const ok = await askConfirm({
+      title: 'Meja sudah terisi',
+      message: `Meja ${nt} sudah punya bill (${formatBillLabel(other.customer, other.tableNo, other.queueNo)}).\nGabungkan kedua bill menjadi satu?`,
+      confirmText: 'Gabungkan'
+    });
+    if (!ok) return;
+    other.items = Array.isArray(other.items) ? other.items : [];
+    for (const it of (b.items || [])) {
+      const key = it.lineKey || it.id;
+      const same = other.items.find((x) => (x.lineKey || x.id) === key && Number(x.price) === Number(it.price));
+      if (same) {
+        same.qty = (Number(same.qty) || 0) + (Number(it.qty) || 0);
+        same.sentQty = (Number(same.sentQty) || 0) + (Number(it.sentQty) || 0);
+      } else {
+        other.items.push({ ...it });
+      }
+    }
+    other.manualDiscount = (Number(other.manualDiscount) || 0) + (Number(b.manualDiscount) || 0);
+    other.kitchenRound = Math.max(Number(other.kitchenRound) || 0, Number(b.kitchenRound) || 0);
+    other.total = calcBillTotal(other.items, other.selectedCustomerId, other.manualDiscount);
+    other.updatedAt = new Date().toISOString();
+    state.savedBills = state.savedBills.filter((x) => x.id !== billId);
+  } else {
+    b.tableNo = nt;
+    b.updatedAt = new Date().toISOString();
+  }
+  saveLocalState();
+  await syncToFirestore();
+  cm();
+  render();
+  toast(other ? `Bill digabung ke Meja ${nt}` : `Dipindah ke Meja ${nt}${hadSent ? '. Kabari dapur/bar.' : ''}`);
+}
+
+function openSplitBillModal(billId) {
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b || billBlockedIfOpen(billId)) return;
+  const rows = (b.items || []).map((it, i) => `
+    <div class="ln">
+      <div style="min-width:0;flex:1">
+        <div class="nm">${esc(it.name)}</div>
+        <div class="mut">${rp(it.price)} • ada ${it.qty}</div>
+      </div>
+      <div class="qty">
+        <button type="button" onclick="splitStep(${i}, -1, ${Number(it.qty) || 0})">−</button>
+        <input id="splQty_${i}" type="number" min="0" max="${Number(it.qty) || 0}" value="0" inputmode="numeric" style="width:56px;text-align:center;padding:4px" oninput="splitStep(${i}, 0, ${Number(it.qty) || 0})">
+        <button type="button" onclick="splitStep(${i}, 1, ${Number(it.qty) || 0})">+</button>
+      </div>
+    </div>`).join('');
+  openModal(`
+    <div class="row sp" style="margin-bottom:8px">
+      <h2 style="margin:0">Pisah Bill</h2>
+      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
+    </div>
+    <div class="mut" style="margin-bottom:6px">${esc(formatBillLabel(b.customer, b.tableNo, b.queueNo))}. Isi jumlah item yang dipindah ke <b>bill baru</b>. Sisanya tetap di bill ini.</div>
+    <div>${rows}</div>
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:12px">
+      <button type="button" class="btn g s" onclick="cm()">Batal</button>
+      <button type="button" class="btn s" onclick="confirmSplitBill('${esc(billId)}')">Pisahkan</button>
+    </div>
+  `);
+}
+
+function splitStep(i, d, max) {
+  const el = document.getElementById('splQty_' + i);
+  if (!el) return;
+  el.value = Math.min(max, Math.max(0, (Number(el.value) || 0) + d));
+}
+
+async function confirmSplitBill(billId) {
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b) return;
+  const moved = [];
+  const remain = [];
+  let movedQty = 0;
+  let remainQty = 0;
+  (b.items || []).forEach((it, i) => {
+    const q = Number(it.qty) || 0;
+    const m = Math.min(q, Math.max(0, Math.floor(Number(document.getElementById('splQty_' + i)?.value) || 0)));
+    const sent = Number(it.sentQty) || 0;
+    const movedSent = Math.min(sent, m);
+    if (m > 0) { moved.push({ ...it, qty: m, sentQty: movedSent }); movedQty += m; }
+    if (q - m > 0) { remain.push({ ...it, qty: q - m, sentQty: sent - movedSent }); remainQty += q - m; }
+  });
+  if (!movedQty) { toast('Isi jumlah item yang dipisah'); return; }
+  if (!remainQty) { toast('Sisakan minimal 1 item di bill awal'); return; }
+
+  const n = (state.savedBills || []).filter((x) => x.splitFrom === b.id).length + 1;
+  const base = (b.customer || '').trim() || 'Tamu';
+  const nb = {
+    id: 'BILL-' + (Date.now() + 1).toString().slice(-6),
+    time: new Date().toISOString(),
+    orderType: b.orderType || 'Dine In',
+    customer: `${base} - Pisah ${n}`,
+    tableNo: b.tableNo || '',
+    selectedCustomerId: b.selectedCustomerId || '',
+    note: b.note || '',
+    items: moved,
+    manualDiscount: 0,
+    kitchenRound: Number(b.kitchenRound) || 0,
+    splitFrom: b.id
+  };
+  if (nb.orderType === 'Take Away') {
+    const seq = nextQueueSeq();
+    nb.queueSeq = seq;
+    nb.queueDate = todayKey();
+    nb.queueNo = fmtQueueNo(seq);
+  }
+  nb.total = calcBillTotal(nb.items, nb.selectedCustomerId, 0);
+
+  b.items = remain;
+  b.total = calcBillTotal(b.items, b.selectedCustomerId, b.manualDiscount);
+  b.updatedAt = new Date().toISOString();
+
+  const idx = state.savedBills.findIndex((x) => x.id === b.id);
+  state.savedBills.splice(idx + 1, 0, nb);
+  saveLocalState();
+  await syncToFirestore();
+  cm();
+  render();
+  toast(`Bill dipisah. Bayar masing-masing lewat "Lanjut / Bayar".`);
 }
 
 function clearCart(keepBillRef = false) {
@@ -1887,6 +2592,7 @@ function clearCart(keepBillRef = false) {
   state.mobileCartView = false;
   if (!keepBillRef) state.activeBillId = '';
   state.note = '';
+  clearQueueNo();
   saveLocalState();
   render();
   toast('Keranjang dikosongkan');
@@ -1965,13 +2671,16 @@ function cartTotal() {
   return calcTotals().total;
 }
 
-function formatBillLabel(custName, tableNo) {
+function formatBillLabel(custName, tableNo, queueNo) {
   const c = (custName || '').trim();
   const t = (tableNo || '').trim();
-  if (t && c) return `Meja ${t} • ${c}`;
-  if (t) return `Meja ${t}`;
-  if (c) return c;
-  return 'Tanpa Nama / Meja';
+  let base;
+  if (t && c) base = `Meja ${t} • ${c}`;
+  else if (t) base = `Meja ${t}`;
+  else if (c) base = c;
+  else base = '';
+  if (queueNo) return base ? `${base} • ${queueNo}` : `Antrean ${queueNo}`;
+  return base || 'Tanpa Nama / Meja';
 }
 
 async function saveOpenBill() {
@@ -1981,59 +2690,73 @@ async function saveOpenBill() {
   }
   const custName = (state.customer || '').trim();
   const tableNo = (state.tableNo || '').trim();
-  if (!custName && !tableNo) {
+  const isTakeAway = (state.orderType || 'Dine In') === 'Take Away';
+  if (!custName && !tableNo && !isTakeAway) {
     toast('Isi Nomor Meja atau Nama Pelanggan sebelum Simpan Bill');
     document.getElementById('kasirTableNo')?.focus();
     return;
   }
 
+  ensureQueueNo();
   const totals = calcTotals();
   if (!Array.isArray(state.savedBills)) state.savedBills = [];
+  const nowIso = new Date().toISOString();
+  let billId = '';
+  let label = '';
 
-  if (state.activeBillId) {
-    const idx = state.savedBills.findIndex((b) => b.id === state.activeBillId);
-    if (idx !== -1) {
-      state.savedBills[idx] = {
-        ...state.savedBills[idx],
-        updatedAt: new Date().toISOString(),
-        orderType: state.orderType || 'Dine In',
-        customer: custName,
-        tableNo,
-        selectedCustomerId: state.selectedCustomerId || '',
-        note: (state.note || '').trim(),
-        items: state.cart.map((x) => ({ ...x })),
-        manualDiscount: Number(state.discount) || 0,
-        total: totals.total
-      };
-      const billRef = state.savedBills[idx];
-      clearCart(false);
-      saveLocalState();
-      await syncToFirestore();
-      render();
-      toast(`Bill diperbarui: ${formatBillLabel(billRef.customer, billRef.tableNo)}`);
-      return;
-    }
+  const idx = state.activeBillId ? state.savedBills.findIndex((b) => b.id === state.activeBillId) : -1;
+  if (idx !== -1) {
+    const prev = state.savedBills[idx];
+    // sentQty tidak boleh melebihi jumlah item yang sekarang
+    const items = state.cart.map((x) => ({ ...x, sentQty: Math.min(Number(x.sentQty) || 0, Number(x.qty) || 0) }));
+    state.savedBills[idx] = {
+      ...prev,
+      updatedAt: nowIso,
+      orderType: state.orderType || 'Dine In',
+      customer: custName,
+      tableNo,
+      selectedCustomerId: state.selectedCustomerId || '',
+      note: (state.note || '').trim(),
+      items,
+      manualDiscount: Number(state.discount) || 0,
+      queueNo: state.queueNo || '',
+      queueSeq: state.queueSeq || 0,
+      queueDate: state.queueDate || '',
+      total: totals.total
+    };
+    billId = prev.id;
+    label = formatBillLabel(custName, tableNo, state.queueNo);
+  } else {
+    const newBill = {
+      id: 'BILL-' + Date.now().toString().slice(-6),
+      time: nowIso,
+      orderType: state.orderType || 'Dine In',
+      customer: custName,
+      tableNo,
+      selectedCustomerId: state.selectedCustomerId || '',
+      note: (state.note || '').trim(),
+      items: state.cart.map((x) => ({ ...x })),
+      manualDiscount: Number(state.discount) || 0,
+      queueNo: state.queueNo || '',
+      queueSeq: state.queueSeq || 0,
+      queueDate: state.queueDate || '',
+      kitchenRound: 0,
+      total: totals.total
+    };
+    state.savedBills.unshift(newBill);
+    billId = newBill.id;
+    label = formatBillLabel(custName, tableNo, state.queueNo);
   }
 
-  const newBill = {
-    id: 'BILL-' + Date.now().toString().slice(-6),
-    time: new Date().toISOString(),
-    orderType: state.orderType || 'Dine In',
-    customer: custName,
-    tableNo,
-    selectedCustomerId: state.selectedCustomerId || '',
-    note: (state.note || '').trim(),
-    items: state.cart.map((x) => ({ ...x })),
-    manualDiscount: Number(state.discount) || 0,
-    total: totals.total
-  };
-
-  state.savedBills.unshift(newBill);
   clearCart(false);
   saveLocalState();
   await syncToFirestore();
   render();
-  toast(`Bill disimpan (${formatBillLabel(newBill.customer, newBill.tableNo)})`);
+  toast(`Bill disimpan (${label})`);
+
+  if (state.settings && state.settings.autoKitchen) {
+    await sendBillToKitchen(billId, { quiet: true });
+  }
 }
 
 function loadSavedBill(billId) {
@@ -2046,14 +2769,29 @@ function loadSavedBill(billId) {
   state.orderType = b.orderType || 'Dine In';
   state.note = b.note || '';
   state.discount = Number(b.manualDiscount) || 0;
+  state.queueNo = b.queueNo || '';
+  state.queueSeq = Number(b.queueSeq) || 0;
+  state.queueDate = b.queueDate || '';
   state.activeBillId = b.id;
   state.tab = 'kasir';
   saveLocalState();
   render();
-  toast(`Bill dimuat: ${formatBillLabel(b.customer, b.tableNo)}`);
+  toast(`Bill dimuat: ${formatBillLabel(b.customer, b.tableNo, b.queueNo)}`);
 }
 
 async function deleteSavedBill(billId) {
+  const b = (state.savedBills || []).find((x) => x.id === billId);
+  if (!b) return;
+  const sent = (b.items || []).some((it) => Number(it.sentQty) > 0);
+  const ok = await askConfirm({
+    title: 'Hapus bill ini?',
+    message: `${formatBillLabel(b.customer, b.tableNo, b.queueNo)} • ${rp(b.total)}` +
+      (sent ? '\nPesanan ini SUDAH dikirim ke dapur/bar. Pastikan dapur diberi tahu.' : ''),
+    needPin: sent,
+    danger: true,
+    confirmText: 'Hapus Bill'
+  });
+  if (!ok) return;
   state.savedBills = (state.savedBills || []).filter((x) => x.id !== billId);
   if (state.activeBillId === billId) state.activeBillId = '';
   saveLocalState();
@@ -2093,6 +2831,7 @@ async function processPayment() {
     return;
   }
 
+  ensureQueueNo();
   const custLabel = (state.customer || '').trim() || 'Pelanggan';
   const tblLabel = (state.tableNo || '').trim();
   const displayCust = tblLabel ? `${custLabel} (Meja ${tblLabel})` : custLabel;
@@ -2102,6 +2841,10 @@ async function processPayment() {
     time: new Date().toISOString(),
     orderType: state.orderType || 'Dine In',
     customer: displayCust,
+    queueNo: (state.orderType === 'Take Away') ? (state.queueNo || '') : '',
+    queueSeq: (state.orderType === 'Take Away') ? (state.queueSeq || 0) : 0,
+    queueDate: (state.orderType === 'Take Away') ? (state.queueDate || '') : '',
+    kitchenRound: Number(((state.savedBills || []).find((b) => b.id === state.activeBillId) || {}).kitchenRound) || 0,
     customerNameOnly: custLabel,
     tableNo: tblLabel,
     note: (state.note || '').trim(),
@@ -2147,11 +2890,16 @@ async function processPayment() {
   state.tableNo = '';
   state.selectedCustomerId = '';
   state.note = '';
+  clearQueueNo();
   saveLocalState();
   await syncToFirestore();
   render();
   showReceipt(order.id);
-  toast('Transaksi langsung bayar berhasil disimpan');
+  toast('Pembayaran berhasil disimpan');
+  const st3 = state.settings || DEFAULT_SETTINGS;
+  if (st3.autoKitchen || st3.autoReceipt) {
+    printAllForOrder(order.id, { kitchen: Boolean(st3.autoKitchen), struk: Boolean(st3.autoReceipt) }).catch(() => {});
+  }
 }
 
 function restoreStockForRefund(ord) {
@@ -2183,6 +2931,14 @@ async function refundOrder(orderId, reasonText = '') {
     toast('Transaksi ini sudah di-refund');
     return;
   }
+  const okRefund = await askConfirm({
+    title: 'Refund transaksi?',
+    message: `${ord.id} • ${rp(ord.total)} (${ord.method})\nStok dikembalikan dan transaksi ditandai batal. Tidak bisa dibatalkan.`,
+    needPin: true,
+    danger: true,
+    confirmText: 'Proses Refund'
+  });
+  if (!okRefund) return;
 
   ord.status = 'refunded';
   ord.refundedAt = new Date().toISOString();
@@ -2247,6 +3003,7 @@ function showReceipt(orderId) {
       ${st.address ? `<div class="mut">${esc(st.address)}</div>` : ''}
       ${st.phone ? `<div class="mut">${esc(st.phone)}</div>` : ''}
       ${socials ? `<div class="mut">${socials}</div>` : ''}
+      ${(ord.queueNo && ord.orderType === 'Take Away') ? `<div style="font-size:26px;font-weight:900;letter-spacing:1px;margin:6px 0">ANTREAN ${esc(ord.queueNo)}</div>` : ''}
       <div class="mut" style="margin-top:4px">${esc(ord.id)} • ${esc(dt)}</div>
       <div class="mut"><b>${esc(ord.orderType || 'Dine In')}</b>${ord.tableNo ? ` • <b>Meja ${esc(ord.tableNo)}</b>` : ''} • Pelanggan: ${esc(ord.customer)} • ${esc(ord.method)}</div>
       ${ord.note ? `<div class="mut">Catatan: ${esc(ord.note)}</div>` : ''}
@@ -2290,7 +3047,9 @@ function showReceipt(orderId) {
     </div>
     ${ord.status === 'refunded' ? `<div class="card" style="padding:8px;margin-top:10px;border-color:var(--bad)"><strong class="bad">STATUS: DIBATALKAN / REFUND</strong>${ord.refundReason ? `<div class="mut">Alasan: ${esc(ord.refundReason)}</div>` : ''}</div>` : ''}
     <div class="print-actions np">
-      <button type="button" class="btn pbtn main" onclick="printStationTicket('${esc(ord.id)}', 'tagihan')">🖨 Cetak Tagihan / Struk</button>
+      <button type="button" class="btn pbtn main" onclick="printAllForOrder('${esc(ord.id)}')">🖨 Cetak Semua (Struk + Dapur + Bar)</button>
+      <div class="mut" style="grid-column:1 / -1;text-align:center;font-size:12.5px;margin-top:-2px">${countUnsent(ord.items) ? `⚠ ${countUnsent(ord.items)} item belum terkirim ke dapur/bar, ikut tercetak.` : 'Semua item sudah terkirim ke dapur/bar; tiket dapur/bar tidak dicetak lagi.'}</div>
+      <button type="button" class="btn g pbtn main" onclick="printStationTicket('${esc(ord.id)}', 'tagihan')">Cetak Tagihan / Struk saja</button>
       <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'pesanan')">Cetak Pesanan</button>
       <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'dapur')">Printer Dapur</button>
       <button type="button" class="btn g pbtn" onclick="printStationTicket('${esc(ord.id)}', 'bar')">Meja Bar</button>
@@ -2818,6 +3577,13 @@ async function submitMenuStockAdjustment(e, menuId) {
 }
 
 async function deleteMenuItem(id) {
+  const mi = state.menu.find((x) => x.id === id);
+  const okDel = await askConfirm({
+    title: 'Hapus menu?',
+    message: `"${mi ? mi.name : id}" akan dihapus dari daftar menu. Riwayat penjualan lama tidak ikut terhapus.`,
+    needPin: true, danger: true, confirmText: 'Hapus Menu'
+  });
+  if (!okDel) return;
   state.menu = state.menu.filter((x) => x.id !== id);
   saveLocalState();
   await syncToFirestore();
@@ -2841,6 +3607,13 @@ async function addCategory(e) {
 }
 
 async function deleteCategory(cat) {
+  const usedBy = (state.menu || []).filter((m) => m.cat === cat).length;
+  const okDel = await askConfirm({
+    title: 'Hapus kategori?',
+    message: `Kategori "${cat}" akan dihapus.${usedBy ? `\n${usedBy} menu masih memakai kategori ini.` : ''}`,
+    needPin: true, danger: true, confirmText: 'Hapus Kategori'
+  });
+  if (!okDel) return;
   state.categories = state.categories.filter((c) => c !== cat);
   saveLocalState();
   await syncToFirestore();
@@ -2959,6 +3732,13 @@ async function addExpense(e) {
 }
 
 async function deleteExpense(id) {
+  const ex = (state.expenses || []).find((x) => x.id === id);
+  const okDel = await askConfirm({
+    title: 'Hapus catatan pengeluaran?',
+    message: ex ? `${ex.name || ex.title || ex.note || id} • ${rp(ex.amount)}` : 'Catatan ini akan dihapus.',
+    needPin: true, danger: true, confirmText: 'Hapus'
+  });
+  if (!okDel) return;
   state.expenses = state.expenses.filter((x) => x.id !== id);
   saveLocalState();
   await syncToFirestore();
@@ -3054,9 +3834,18 @@ function exportBackupJSON() {
   toast('File backup JSON diunduh');
 }
 
-function importBackupJSON(e) {
-  const file = e.target.files?.[0];
+async function importBackupJSON(e) {
+  const inputEl = e.target;
+  const file = inputEl.files?.[0];
   if (!file) return;
+  const okRestore = await askConfirm({
+    title: 'Restore backup?',
+    message: 'Data di aplikasi akan ditimpa isi file backup. Data saat ini diunduh dulu sebagai cadangan.',
+    needPin: true, danger: true, confirmText: 'Restore'
+  });
+  inputEl.value = '';
+  if (!okRestore) return;
+  try { exportBackupJSON(); } catch (_) {}
   const reader = new FileReader();
   reader.onload = async () => {
     try {
@@ -3623,12 +4412,19 @@ function exportReportPDF(forcedType, forcedPeriod) {
 }
 
 async function resetOrdersOnly() {
+  const ok = await askConfirm({
+    title: 'Reset riwayat & kas keluar?',
+    message: `${state.orders.length} transaksi dan ${state.expenses.length} catatan pengeluaran akan DIHAPUS PERMANEN.\nFile backup otomatis diunduh dulu sebelum dihapus.`,
+    needPin: true, danger: true, typeWord: 'HAPUS', confirmText: 'Reset Sekarang'
+  });
+  if (!ok) return;
+  try { exportBackupJSON(); } catch (_) {}
   state.orders = [];
   state.expenses = [];
   saveLocalState();
   await syncToFirestore();
   render();
-  toast('Riwayat transaksi & pengeluaran dikosongkan');
+  toast('Riwayat transaksi & pengeluaran dikosongkan (backup sudah diunduh)');
 }
 
 function renderHeader() {
@@ -3664,16 +4460,24 @@ function renderSavedBillsSection() {
 
   const rows = bills.map((b) => {
     const itemCount = (b.items || []).reduce((s, x) => s + (Number(x.qty) || 0), 0);
-    const label = formatBillLabel(b.customer, b.tableNo);
+    const label = formatBillLabel(b.customer, b.tableNo, b.queueNo);
     const isLoaded = state.activeBillId === b.id;
+    const unsent = countUnsent(b.items);
+    const sentTag = unsent
+      ? `<span class="warn" style="font-weight:700">⚠ ${unsent} item belum ke dapur/bar</span>`
+      : '<span class="ok">✓ terkirim ke dapur/bar</span>';
     return `
-      <div class="row sp" style="padding:8px;border:1px solid ${isLoaded ? 'var(--pri)' : 'var(--ln)'};border-radius:8px;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+      <div style="padding:8px;border:1px solid ${isLoaded ? 'var(--pri)' : 'var(--ln)'};border-radius:8px;margin-bottom:6px">
         <div>
           <strong>${esc(label)}</strong> ${isLoaded ? '<span class="ok">(Sedang dibuka)</span>' : '<span class="warn">(Belum Bayar)</span>'}
           <div class="mut">${itemCount} item • <b>${rp(b.total)}</b> • ${esc(b.orderType || 'Dine In')}${b.note ? ` • ${esc(b.note)}` : ''}</div>
+          <div style="font-size:13px;margin-top:2px">${sentTag}</div>
         </div>
-        <div class="row" style="gap:4px;flex-wrap:wrap">
+        <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="btn s" onclick="loadSavedBill('${esc(b.id)}')">Lanjut / Bayar</button>
+          ${unsent ? `<button type="button" class="btn s" onclick="sendBillToKitchen('${esc(b.id)}')">Kirim Dapur/Bar</button>` : ''}
+          <button type="button" class="btn g s" onclick="openMoveTableModal('${esc(b.id)}')">Pindah Meja</button>
+          <button type="button" class="btn g s" onclick="openSplitBillModal('${esc(b.id)}')">Pisah Bill</button>
           <button type="button" class="btn d s" onclick="deleteSavedBill('${esc(b.id)}')">Hapus</button>
         </div>
       </div>
@@ -3788,6 +4592,7 @@ function renderKasir() {
 
   const menuColHtml = `
     <div style="${showMobCart ? 'display:none' : ''}">
+      ${renderTodaySummary()}
       <div class="menu-tools">
         <input type="search" placeholder="🔍 Cari menu..." value="${esc(state.search)}" oninput="onKasirSearch(this.value)">
         <div class="chips">${catButtons}</div>
@@ -3812,7 +4617,7 @@ function renderCart() {
         <div class="ln">
           <div style="min-width:0;flex:1">
             <div class="nm">${esc(it.name)}</div>
-            <div class="mut">${rp(it.price)} × ${it.qty}</div>
+            <div class="mut">${rp(it.price)} × ${it.qty}${Number(it.sentQty) > 0 ? ` <span class="ok" style="font-weight:700">✓ ${Math.min(Number(it.sentQty), Number(it.qty))} terkirim</span>` : ''}</div>
           </div>
           <div class="lt">${rp((Number(it.price) || 0) * (Number(it.qty) || 0))}</div>
           <div class="qty">
@@ -3869,7 +4674,7 @@ function renderCart() {
       <h2>Pesanan ${state.activeBillId ? '<span class="warn" style="font-size:12px">(Edit Bill)</span>' : ''}</h2>
       <div class="row" style="gap:6px">
         ${mobBackBtn}
-        ${state.cart.length ? `<button type="button" class="btn g s" onclick="clearCart(false)">Kosongkan</button>` : ''}
+        ${state.cart.length ? `<button type="button" class="btn g s" onclick="confirmClearCart()">Kosongkan</button>` : ''}
       </div>
     </div>
 
@@ -3879,9 +4684,10 @@ function renderCart() {
       <div class="sec-t">Jenis & meja</div>
       <div class="seg">
         ${['Dine In', 'Take Away'].map((tp) =>
-          `<button type="button" class="btn g s ${(state.orderType || 'Dine In') === tp ? 'on' : ''}" onclick="state.orderType='${tp}'; saveLocalState(); renderCart();">${tp}</button>`
+          `<button type="button" class="btn g s ${(state.orderType || 'Dine In') === tp ? 'on' : ''}" onclick="setOrderType('${tp}')">${tp}</button>`
         ).join('')}
       </div>
+      ${(state.orderType === 'Take Away' && state.queueNo) ? `<div class="row sp" style="margin-top:8px;padding:8px 10px;border:1.5px solid var(--pri);border-radius:10px"><span class="mut">Nomor antrean</span><strong style="font-size:20px">${esc(state.queueNo)}</strong></div>` : ''}
       <div class="twocol" style="margin-top:8px">
         <input id="kasirTableNo" type="text" placeholder="No. meja" value="${esc(state.tableNo || '')}" oninput="state.tableNo=this.value; saveLocalState();">
         <input type="text" placeholder="Nama" value="${esc(state.customer)}" oninput="state.customer=this.value; saveLocalState();">
@@ -3922,7 +4728,7 @@ function renderCart() {
         <span class="tot">${rp(t.total)}</span>
       </div>
       <div class="btns">
-        <button type="button" class="btn g" ${!state.cart.length ? 'disabled' : ''} onclick="saveOpenBill()">Simpan Bill</button>
+        <button type="button" class="btn g" ${!state.cart.length ? 'disabled' : ''} onclick="saveOpenBill()">${(state.settings && state.settings.autoKitchen) ? 'Simpan &amp; Kirim' : 'Simpan Bill'}</button>
         <button type="button" class="btn" ${!state.cart.length ? 'disabled' : ''} onclick="processPayment()">Bayar ${rp(t.total)}</button>
       </div>
     </div>
@@ -4402,6 +5208,13 @@ async function submitIngredientRestock(e, ingId) {
 }
 
 async function deleteIngredientItem(ingId) {
+  const ing = (state.ingredients || []).find((x) => x.id === ingId);
+  const okDel = await askConfirm({
+    title: 'Hapus bahan baku?',
+    message: `"${ing ? ing.name : ingId}" akan dihapus dari bahan dan semua resep yang memakainya.`,
+    needPin: true, danger: true, confirmText: 'Hapus Bahan'
+  });
+  if (!okDel) return;
   state.ingredients = state.ingredients.filter((x) => x.id !== ingId);
   for (const key of Object.keys(state.recipes || {})) {
     state.recipes[key] = (state.recipes[key] || []).filter((r) => r.ingredientId !== ingId);
@@ -5051,6 +5864,8 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
     // Dapur / Meja Bar: tanpa header toko, judul besar
     lines = [
       { text: stationMode === 'dapur' ? 'DAPUR' : 'MEJA BAR', align: 'center', big: true },
+      ...((ord.queueNo && ord.orderType === 'Take Away') ? [{ text: `ANTREAN ${ord.queueNo}`, align: 'center', big: true }] : []),
+      ...(ord.ticketNote ? [{ text: `*** ${ord.ticketNote} ***`, align: 'center', bold: true }] : []),
       LINE,
       ...infoLines,
       LINE
@@ -5064,6 +5879,7 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
       ...(st.instagram ? [{ text: `IG: ${st.instagram}`, align: 'center', small: true }] : []),
       LINE,
       { text: titleText, align: 'center', bold: true },
+      ...((ord.queueNo && ord.orderType === 'Take Away') ? [{ text: `ANTREAN ${ord.queueNo}`, align: 'center', big: true }] : []),
       ...infoLines,
       LINE
     ];
@@ -5114,87 +5930,18 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
 }
 
 async function printStationDirectOrBrowser(orderId, stationMode) {
+  const ord = state.orders.find((x) => x.id === orderId);
+  if (!ord) return;
   try {
-    const ord = state.orders.find((x) => x.id === orderId);
-    if (!ord) return;
-    const st = getEffectiveStoreSettings();
-    const { kitchenItems, barItems } = splitOrderItemsForStations(ord);
-
-    let targetRole = 'pesanan';
-    let title = 'TIKET PESANAN';
-    let itemsToShow = ord.items || [];
-
-    if (stationMode === 'dapur') {
-      targetRole = 'dapur';
-      title = 'TIKET DAPUR (MAKANAN)';
-      itemsToShow = kitchenItems;
-    } else if (stationMode === 'bar') {
-      targetRole = 'bar';
-      title = 'TIKET MEJA BAR (MINUMAN)';
-      itemsToShow = barItems;
-    } else if (stationMode === 'tagihan') {
-      targetRole = 'tagihan';
-      title = 'TAGIHAN / STRUK PEMBAYARAN';
-      itemsToShow = ord.items || [];
-    }
-
-    let matchedPrinters = getPrintersByRole(targetRole);
-    if (!matchedPrinters.length && targetRole !== 'pesanan') {
-      matchedPrinters = getPrintersByRole('pesanan');
-    }
-    if (!matchedPrinters.length) {
-      matchedPrinters = getPrintersByRole('tagihan');
-    }
-
-    const activePrinters = matchedPrinters.filter((p) => p.enabled !== false);
-    if (
-      activePrinters.length &&
-      typeof sendRawBytesToBluetoothPrinter === 'function' &&
-      typeof buildEscPosReceiptBytes === 'function' &&
-      navigator.bluetooth
-    ) {
-      const printedTo = [];
-      const skippedNames = [];
-      for (const p of activePrinters) {
-        const pItems = getItemsForPrinter(ord, p, stationMode);
-        if ((stationMode === 'dapur' || stationMode === 'bar') && !pItems.length) {
-          skippedNames.push(p.name);
-          continue;
-        }
-        const pTitle = (getPrinterCategories(p).length && (stationMode === 'dapur' || stationMode === 'bar'))
-          ? (stationMode === 'dapur' ? 'TIKET DAPUR' : 'TIKET MEJA BAR')
-          : title;
-        const receiptLines = buildReceiptEscPosLines(ord, stationMode, pTitle, pItems);
-        const is80mm = String(p.paperWidth || '').includes('80');
-        const widthChars = is80mm ? 48 : 32;
-        const maxLogoPx = is80mm ? 320 : 224;
-        const textBytes = buildEscPosReceiptBytes(receiptLines, widthChars);
-
-        let logoBytes = null;
-        if (st.logo && stationMode === 'tagihan' && typeof imageSrcToEscPosRaster === 'function') {
-          logoBytes = await imageSrcToEscPosRaster(st.logo, maxLogoPx);
-        }
-
-        let finalBytes = textBytes;
-        if (logoBytes && logoBytes.length) {
-          finalBytes = new Uint8Array(logoBytes.length + textBytes.length);
-          finalBytes.set(logoBytes, 0);
-          finalBytes.set(textBytes, logoBytes.length);
-        }
-
-        await sendRawBytesToBluetoothPrinter(p.id, finalBytes);
-        printedTo.push(p.name);
-      }
-      if (typeof toast === 'function') {
-        if (printedTo.length) toast(`Tiket terkirim ke: ${printedTo.join(', ')}`);
-        else toast(`Tidak ada item untuk ${skippedNames.join(', ')} pada pesanan ini`);
-      }
+    const r = await printTicketBt(ord, stationMode, {});
+    if (r.ok) {
+      if (r.printed.length) toast(`Tiket terkirim ke: ${r.printed.join(', ')}`);
+      else toast(`Tidak ada item untuk ${(r.skipped || []).join(', ') || 'printer ini'} pada pesanan ini`);
       return;
     }
+    if (r.error && !r.fallback) toast(r.error);
   } catch (err) {
-    if (typeof toast === 'function') {
-      toast((err && err.message) ? err.message : 'Cetak Bluetooth gagal, membuka cetak browser');
-    }
+    toast((err && err.message) ? err.message : 'Cetak Bluetooth gagal, membuka cetak browser');
   }
   window.print();
 }
@@ -5243,6 +5990,13 @@ async function updatePrinterRole(id, role) {
 }
 
 async function deletePrinterDevice(id) {
+  const pr = (state.printers || []).find((x) => x.id === id);
+  const okDel = await askConfirm({
+    title: 'Hapus printer?',
+    message: `"${pr ? pr.name : id}" akan dihapus. Pengaturan kategori & pairing Bluetooth-nya ikut hilang.`,
+    danger: true, confirmText: 'Hapus Printer'
+  });
+  if (!okDel) return;
   state.printers = state.printers.filter((x) => x.id !== id);
   saveLocalState();
   await syncToFirestore();
@@ -6110,6 +6864,8 @@ function renderKelola() {
           <button type="submit" class="btn" style="margin-top:10px">Simpan Pengaturan Struk</button>
         </form>
       </div>
+
+      ${renderSecuritySettingsCard()}
 
       <div class="card">
         <h2 style="margin-top:0">Akun, Database & Backup Data</h2>
