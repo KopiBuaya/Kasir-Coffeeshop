@@ -18,12 +18,21 @@ function getEscPosServiceUuids() {
   ];
 }
 
-async function connectBluetoothPrinterDirect(printer) {
+async function connectBluetoothPrinterDirect(printerOrId) {
+  const printer = (typeof printerOrId === 'object' && printerOrId)
+    ? printerOrId
+    : ((typeof state === 'object' && state && Array.isArray(state.printers))
+        ? (state.printers.find((x) => x.id === printerOrId) || state.printers.find((x) => x.enabled !== false))
+        : null);
+  if (!printer) {
+    throw new Error('Printer tidak ditemukan');
+  }
   if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
     throw new Error('Browser ini tidak mendukung Web Bluetooth langsung. Gunakan Chrome di Android (HTTPS).');
   }
 
-  const cached = BT_CONN_CACHE.get(printer.id);
+  const cacheKey = printer.id || 'default_bt_printer';
+  const cached = BT_CONN_CACHE.get(cacheKey);
   if (cached && cached.char && cached.device && cached.device.gatt && cached.device.gatt.connected) {
     return cached;
   }
@@ -56,7 +65,7 @@ async function connectBluetoothPrinterDirect(printer) {
   }
 
   const entry = { device, server, char: targetChar };
-  BT_CONN_CACHE.set(printer.id, entry);
+  BT_CONN_CACHE.set(cacheKey, entry);
   printer.btDeviceName = device.name || printer.name;
   printer.connected = true;
   return entry;
@@ -82,7 +91,9 @@ function buildEscPosReceiptBytes(lines = []) {
 }
 
 async function sendRawBytesToBluetoothPrinter(printerId, bytes) {
-  const printer = (state.printers || []).find((x) => x.id === printerId);
+  const printer = (typeof printerId === 'object' && printerId)
+    ? printerId
+    : ((state.printers || []).find((x) => x.id === printerId) || (state.printers || []).find((x) => x.enabled !== false));
   if (!printer) throw new Error('Printer tidak ditemukan');
   const { char } = await connectBluetoothPrinterDirect(printer);
 
