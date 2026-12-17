@@ -722,31 +722,31 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #fbfcfe;
+      --bg: #fdf7f6;
       --sf: #ffffff;
-      --tx: #1c2740;
-      --mut: #5b6781;
-      --ln: #e6eaf2;
-      --pri: #36527e;
-      --pri-2: #2b4268;
-      --pri-soft: #f9e1e9;
-      --pri-tx: #36527e;
+      --tx: #2a1315;
+      --mut: #6e5558;
+      --ln: #ecd9d7;
+      --pri: #9b1c25;
+      --pri-2: #7f1520;
+      --pri-soft: #f8e8e7;
+      --pri-tx: #9b1c25;
       --on-pri: #ffffff;
       --ok: #15803d;
       --bad: #b91c1c;
       --warn: #b45309;
     }
     html[data-theme="dark"] {
-      --bg: #121826;
-      --sf: #1b2335;
-      --tx: #eaeef7;
-      --mut: #a9b4cc;
-      --ln: #2e3a54;
-      --pri: #8fa9d6;
-      --pri-2: #7a97c9;
-      --pri-soft: #3a2630;
-      --pri-tx: #a9c0e8;
-      --on-pri: #0f1a2e;
+      --bg: #1c0e10;
+      --sf: #2a1618;
+      --tx: #f7ebea;
+      --mut: #cfb0b2;
+      --ln: #4a2c2f;
+      --pri: #d9646d;
+      --pri-2: #c9535d;
+      --pri-soft: #3d2023;
+      --pri-tx: #f0a3a8;
+      --on-pri: #2a0a0d;
       --ok: #86efac;
       --bad: #fca5a5;
       --warn: #fcd34d;
@@ -863,7 +863,7 @@ function ensureKasirStyles() {
       cursor: pointer;
       color: var(--tx);
     }
-    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(54, 82, 126, 0.18); }
+    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(155, 28, 37, 0.18); }
     .var-box {
       margin-top: 12px;
       padding: 12px;
@@ -1020,6 +1020,23 @@ function ensureKasirStyles() {
     .pbtn.main { min-height: 58px; font-size: 17px; }
     .print-actions.two { grid-template-columns: 1fr 1fr; }
     .print-actions.two .pbtn.main { grid-column: 1 / -1; }
+
+    /* Keranjang: tombol & font lebih besar */
+    #cart .cart-head h2 { font-size: 20px; }
+    #cart .cart-head .btn { min-height: 46px; font-size: 16px; padding: 8px 16px; }
+    #cart .seg .btn { min-height: 52px; font-size: 18px; }
+    #cart .chipsw .btn { min-height: 44px; font-size: 16px; padding: 8px 14px; }
+    #cart .cart-foot .btn { min-height: 56px; font-size: 18px; }
+    #cart .cart-foot .btns .btn:last-child { font-size: 19px; }
+    #cart .qty button { width: 44px; height: 44px; font-size: 22px; }
+    #cart .qty span { font-size: 18px; min-width: 24px; }
+    #cart .ln .nm, #cart .ln .lt { font-size: 17px; }
+    #cart .mut { font-size: 14.5px; }
+    #cart .sec-t { font-size: 14px; }
+    #cart .sum { font-size: 16.5px; }
+    #cart details.fold > summary { font-size: 17px; }
+    #cart input, #cart select { font-size: 17px; height: 46px; }
+    #cart .tot { font-size: 24px; }
     @media print { #nav, #hd, #bar { display: none !important; } }
   `;
   document.head.appendChild(st);
@@ -4977,10 +4994,13 @@ function printStationTicket(orderId, stationMode) {
   openModal(`
     <div style="text-align:center;margin-bottom:10px">
       ${stationMode === 'tagihan' && st.logo ? `<img src="${esc(st.logo)}" alt="Logo" style="max-height:52px;max-width:135px;object-fit:contain;margin:0 auto 6px;display:block;border-radius:6px">` : ''}
-      <h2 style="margin:0">${esc(title)}</h2>
-      <div class="mut"><b>${esc(st.name || "D'PAWIRO")}</b>${st.address ? ` • ${esc(st.address)}` : ''}</div>
-      ${st.phone ? `<div class="mut">Telp/WA: ${esc(st.phone)}</div>` : ''}
-      ${socials ? `<div class="mut">${socials}</div>` : ''}
+      ${(stationMode === 'dapur' || stationMode === 'bar')
+        ? `<h1 style="margin:0;font-size:34px;letter-spacing:2px">${stationMode === 'dapur' ? 'DAPUR' : 'MEJA BAR'}</h1>`
+        : `<h2 style="margin:0">${esc(title)}</h2>
+      <div class="mut" style="font-size:11.5px"><b>${esc(st.name || "D'PAWIRO")}</b>${st.address ? ` • ${esc(st.address)}` : ''}</div>
+      ${st.phone ? `<div class="mut" style="font-size:11.5px">Telp/WA: ${esc(st.phone)}</div>` : ''}
+      ${st.tiktok ? `<div class="mut" style="font-size:11.5px">TikTok: ${esc(st.tiktok)}</div>` : ''}
+      ${st.instagram ? `<div class="mut" style="font-size:11.5px">IG: ${esc(st.instagram)}</div>` : ''}`}
       <div class="mut"><b>${esc(ord.id)}</b> • <b>${esc(ord.orderType || 'Dine In')}</b>${ord.tableNo ? ` • <b>Meja ${esc(ord.tableNo)}</b>` : ''} • Pelanggan: ${esc(ord.customer)}</div>
       ${ord.note ? `<div class="mut">Catatan: <b>${esc(ord.note)}</b></div>` : ''}
       <div class="mut" style="margin-top:4px">Target Printer: <strong>${esc(printerLabel)}</strong></div>
@@ -5014,26 +5034,40 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
   const st = getEffectiveStoreSettings();
   const listItems = Array.isArray(itemsToShow) ? itemsToShow : (ord.items || []);
   const dt = ord.time ? new Date(ord.time).toLocaleString('id-ID') : '';
-  const socials = [
-    st.tiktok ? `TikTok: ${st.tiktok}` : '',
-    st.instagram ? `IG: ${st.instagram}` : ''
-  ].filter(Boolean).join(' | ');
+  const isStation = stationMode === 'dapur' || stationMode === 'bar';
+  const LINE = '--------------------------------';
 
-  const lines = [
-    { text: st.name || "D'PAWIRO", align: 'center', bold: true },
-    ...(st.address ? [{ text: st.address, align: 'center' }] : []),
-    ...(st.phone ? [{ text: `Telp/WA: ${st.phone}`, align: 'center' }] : []),
-    ...(socials ? [{ text: socials, align: 'center' }] : []),
-    '--------------------------------',
-    { text: titleText, align: 'center', bold: true },
+  const infoLines = [
     `No    : ${ord.id || '-'}`,
     ...(dt ? [`Tgl   : ${dt}`] : []),
     `Tipe  : ${ord.orderType || 'Dine In'}${ord.tableNo ? ` / Meja ${ord.tableNo}` : ''}`,
     `Plg   : ${ord.customer || 'Pelanggan'}`,
     ...(stationMode === 'tagihan' || stationMode === 'pesanan' ? [`Bayar : ${ord.method || 'Tunai'}`] : []),
-    ...(ord.note ? [`Catatan: ${ord.note}`] : []),
-    '--------------------------------'
+    ...(ord.note ? [`Catatan: ${ord.note}`] : [])
   ];
+
+  let lines;
+  if (isStation) {
+    // Dapur / Meja Bar: tanpa header toko, judul besar
+    lines = [
+      { text: stationMode === 'dapur' ? 'DAPUR' : 'MEJA BAR', align: 'center', big: true },
+      LINE,
+      ...infoLines,
+      LINE
+    ];
+  } else {
+    lines = [
+      { text: st.name || "D'PAWIRO", align: 'center', bold: true },
+      ...(st.address ? [{ text: st.address, align: 'center', small: true }] : []),
+      ...(st.phone ? [{ text: `Telp/WA: ${st.phone}`, align: 'center', small: true }] : []),
+      ...(st.tiktok ? [{ text: `TikTok: ${st.tiktok}`, align: 'center', small: true }] : []),
+      ...(st.instagram ? [{ text: `IG: ${st.instagram}`, align: 'center', small: true }] : []),
+      LINE,
+      { text: titleText, align: 'center', bold: true },
+      ...infoLines,
+      LINE
+    ];
+  }
 
   for (const it of listItems) {
     const qty = Number(it.qty) || 0;
@@ -5071,7 +5105,7 @@ function buildReceiptEscPosLines(ord, stationMode = 'tagihan', titleText = 'TAGI
     }
   }
 
-  if (st.footer) {
+  if (st.footer && !isStation) {
     lines.push('--------------------------------');
     lines.push({ text: st.footer, align: 'center' });
   }
