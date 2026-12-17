@@ -2,7 +2,7 @@
   "name": "D'PAWIRO Kasir",
   "short_name": "D'PAWIRO",
   "description": "Aplikasi kasir, stok, resep/HPP, dan cetak struk D'PAWIRO",
-  "start_url": "./index-v2_7_3.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
