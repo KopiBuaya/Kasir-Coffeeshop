@@ -238,105 +238,162 @@
     throw new Error('Characteristic tulis ESC/POS tidak ditemukan pada printer Bluetooth');
   }
 
+  const manualDisconnects = new Set();
+  const retryTimers = new Map();
+  const RETRY_DELAYS = [1500, 4000, 8000, 15000];
+
+  function getPrinterObj(id) {
+    return (typeof state !== 'undefined' && Array.isArray(state.printers))
+      ? state.printers.find((x) => x.id === id)
+      : null;
+  }
+
+  function isPrinterConnected(id) {
+    const c = btConnections.get(id);
+    return !!(c && c.device && c.device.gatt && c.device.gatt.connected);
+  }
+
+  function setPrinterConnected(id, val) {
+    const p = getPrinterObj(id);
+    if (!p || p.connected === val) return;
+    p.connected = val;
+    if (typeof saveLocalState === 'function') saveLocalState();
+    // Segarkan layar hanya di halaman Kelola (tempat status ditampilkan) agar tidak mengganggu input kasir
+    if (typeof state !== 'undefined' && state.tab === 'kelola' && typeof render === 'function') render();
+  }
+
+  function withTimeout(promise, ms, msg) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error(msg || 'Waktu koneksi habis')), ms);
+      promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+    });
+  }
+
+  function scheduleSilentRetry(printerId, attempt) {
+    if (attempt >= RETRY_DELAYS.length) return;
+    clearTimeout(retryTimers.get(printerId));
+    retryTimers.set(printerId, setTimeout(async () => {
+      if (isPrinterConnected(printerId) || manualDisconnects.has(printerId)) return;
+      try {
+        await reconnectSavedBluetoothPrinter(printerId, { allowPicker: false });
+      } catch (_) {
+        scheduleSilentRetry(printerId, attempt + 1);
+      }
+    }, RETRY_DELAYS[attempt]));
+  }
+
   async function connectBluetoothDevice(device, printerId = null) {
     if (!device || !device.gatt) {
       throw new Error('Perangkat Bluetooth tidak mendukung GATT');
     }
 
-    let server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+    const server = device.gatt.connected ? device.gatt : await withTimeout(device.gatt.connect(), 10000, 'Printer tidak terjangkau / belum menyala');
     const char = await findWritableCharacteristic(server);
 
     const connEntry = { device, server, char, printerId };
     btConnections.set(device.id, connEntry);
     if (printerId) {
       btConnections.set(printerId, connEntry);
+      manualDisconnects.delete(printerId);
       const meta = loadSavedBtMeta();
       meta[printerId] = {
         deviceId: device.id,
-        deviceName: device.name || 'Printer Bluetooth'
+        deviceName: device.name || ''
       };
       saveBtMeta(meta);
+      device.__dpPrinterId = printerId;
+      const p = getPrinterObj(printerId);
+      if (p) {
+        p.btDeviceId = device.id;
+        if (device.name) p.btRealName = device.name;
+      }
+      setPrinterConnected(printerId, true);
     }
 
-    device.addEventListener('gattserverdisconnected', () => {
-      if (printerId && typeof state !== 'undefined' && Array.isArray(state.printers)) {
-        const p = state.printers.find((x) => x.id === printerId);
-        if (p) {
-          p.connected = false;
-          if (typeof saveLocalState === 'function') saveLocalState();
-          if (typeof render === 'function') render();
-        }
-      }
-    });
+    if (!device.__dpBound) {
+      device.__dpBound = true;
+      device.addEventListener('gattserverdisconnected', () => {
+        const pid = device.__dpPrinterId;
+        if (!pid) return;
+        setPrinterConnected(pid, false);
+        // Putus tak sengaja (pindah aplikasi, printer tidur) -> sambung ulang otomatis tanpa pilih printer
+        if (!manualDisconnects.has(pid)) scheduleSilentRetry(pid, 0);
+      });
+    }
 
     return connEntry;
   }
 
-  async function pairAndConnectBluetoothPrinter(printerId = null) {
+  async function pairAndConnectBluetoothPrinter(printerId = null, forceAll = false) {
     if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
       throw new Error('Browser ini belum mendukung Web Bluetooth (gunakan Chrome/Edge di Android/Desktop)');
     }
 
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: COMMON_PRINTER_SERVICES
-    });
+    const p = printerId ? getPrinterObj(printerId) : null;
+    const realName = (!forceAll && p && p.btRealName) ? String(p.btRealName) : '';
+    // Jika nama printer sudah dikenal, daftar pilihan hanya menampilkan printer itu saja
+    const options = realName
+      ? { filters: [{ namePrefix: realName }], optionalServices: COMMON_PRINTER_SERVICES }
+      : { acceptAllDevices: true, optionalServices: COMMON_PRINTER_SERVICES };
+
+    const device = await navigator.bluetooth.requestDevice(options);
 
     const conn = await connectBluetoothDevice(device, printerId);
-    if (printerId && typeof state !== 'undefined' && Array.isArray(state.printers)) {
-      const p = state.printers.find((x) => x.id === printerId);
-      if (p) {
-        p.connected = true;
-        p.btDeviceId = device.id;
-        p.btDeviceName = device.name || p.name;
-        if (!p.connection || p.connection === 'Bluetooth / USB') {
-          p.connection = 'Bluetooth';
-        }
-        if (typeof saveLocalState === 'function') saveLocalState();
+    if (p) {
+      p.connected = true;
+      p.btDeviceId = device.id;
+      p.btRealName = device.name || '';
+      p.btDeviceName = device.name || p.name;
+      if (!p.connection || p.connection === 'Bluetooth / USB') {
+        p.connection = 'Bluetooth';
       }
+      if (typeof saveLocalState === 'function') saveLocalState();
     }
     return conn;
   }
 
-  async function reconnectSavedBluetoothPrinter(printerId) {
-    const p = (typeof state !== 'undefined' && Array.isArray(state.printers))
-      ? state.printers.find((x) => x.id === printerId)
-      : null;
+  async function reconnectSavedBluetoothPrinter(printerId, opts = {}) {
+    const allowPicker = opts.allowPicker !== false;
+    if (isPrinterConnected(printerId)) return btConnections.get(printerId);
+
+    const p = getPrinterObj(printerId);
     const meta = loadSavedBtMeta()[printerId] || {};
     const targetDeviceId = (p && p.btDeviceId) || meta.deviceId;
+    const targetName = (p && p.btRealName) || meta.deviceName || '';
 
-    let existing = btConnections.get(printerId) || (targetDeviceId ? btConnections.get(targetDeviceId) : null);
+    // 1) Perangkat yang masih diingat di sesi ini
+    const existing = btConnections.get(printerId) || (targetDeviceId ? btConnections.get(targetDeviceId) : null);
     if (existing && existing.device && existing.device.gatt) {
       try {
-        const conn = await connectBluetoothDevice(existing.device, printerId);
-        if (p) p.connected = true;
-        if (typeof saveLocalState === 'function') saveLocalState();
-        return conn;
+        return await connectBluetoothDevice(existing.device, printerId);
       } catch (_) {}
     }
 
-    if (navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function' && targetDeviceId) {
+    // 2) Perangkat yang sudah pernah diizinkan (tanpa dialog pilih printer)
+    if (navigator.bluetooth && typeof navigator.bluetooth.getDevices === 'function') {
       try {
         const devices = await navigator.bluetooth.getDevices();
-        const match = devices.find((d) => d.id === targetDeviceId);
+        const match = devices.find((d) => targetDeviceId && d.id === targetDeviceId)
+          || (targetName ? devices.find((d) => d.name === targetName) : null);
         if (match) {
-          const conn = await connectBluetoothDevice(match, printerId);
-          if (p) p.connected = true;
-          if (typeof saveLocalState === 'function') saveLocalState();
-          return conn;
+          return await connectBluetoothDevice(match, printerId);
         }
       } catch (_) {}
     }
 
+    if (!allowPicker) throw new Error('Printer belum terhubung');
+
+    // 3) Terakhir: dialog pilih printer (hanya jika benar-benar perlu)
     return await pairAndConnectBluetoothPrinter(printerId);
   }
 
   function disconnectBluetoothPrinter(printerId) {
-    const p = (typeof state !== 'undefined' && Array.isArray(state.printers))
-      ? state.printers.find((x) => x.id === printerId)
-      : null;
+    const p = getPrinterObj(printerId);
     const meta = loadSavedBtMeta()[printerId] || {};
     const targetDeviceId = (p && p.btDeviceId) || meta.deviceId;
+
+    manualDisconnects.add(printerId);
+    clearTimeout(retryTimers.get(printerId));
 
     const conn = btConnections.get(printerId) || (targetDeviceId ? btConnections.get(targetDeviceId) : null);
     if (conn && conn.device && conn.device.gatt && conn.device.gatt.connected) {
@@ -353,33 +410,58 @@
     }
   }
 
+  // Pilih ulang / ganti perangkat Bluetooth untuk printer ini
+  async function repairBluetoothPrinter(printerId) {
+    try {
+      disconnectBluetoothPrinter(printerId);
+      const p = getPrinterObj(printerId);
+      if (p) { p.btDeviceId = ''; p.btRealName = ''; }
+      const meta = loadSavedBtMeta();
+      delete meta[printerId];
+      saveBtMeta(meta);
+      await pairAndConnectBluetoothPrinter(printerId, true);
+      if (typeof render === 'function') render();
+      if (typeof toast === 'function') toast(`Printer ${p ? p.name : ''} terhubung ke perangkat baru`);
+    } catch (err) {
+      if (typeof render === 'function') render();
+      if (typeof toast === 'function') toast((err && err.message) ? err.message : 'Gagal memilih printer');
+    }
+  }
+
   async function sendRawBytesToBluetoothPrinter(printerId, bytes, chunkSize = 180) {
-    let conn = btConnections.get(printerId);
-    if (!conn || !conn.char || !conn.device || !conn.device.gatt || !conn.device.gatt.connected) {
+    const writeAll = async (ch) => {
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        const slice = bytes.slice(i, i + chunkSize);
+        if (ch.properties && ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') {
+          await ch.writeValueWithoutResponse(slice);
+        } else {
+          await ch.writeValue(slice);
+        }
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+
+    let conn = isPrinterConnected(printerId) ? btConnections.get(printerId) : null;
+    if (!conn || !conn.char) {
       conn = await reconnectSavedBluetoothPrinter(printerId);
     }
-
-    const ch = conn.char;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      const slice = bytes.slice(i, i + chunkSize);
-      if (ch.properties && ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === 'function') {
-        await ch.writeValueWithoutResponse(slice);
-      } else {
-        await ch.writeValue(slice);
-      }
-      await new Promise((r) => setTimeout(r, 25));
+    try {
+      await writeAll(conn.char);
+    } catch (err) {
+      // Koneksi lama ternyata sudah mati: sambung ulang sekali lalu kirim lagi
+      btConnections.delete(printerId);
+      conn = await reconnectSavedBluetoothPrinter(printerId);
+      await writeAll(conn.char);
     }
   }
 
   async function toggleReconnectPrinter(printerId) {
-    const p = (typeof state !== 'undefined' && Array.isArray(state.printers))
-      ? state.printers.find((x) => x.id === printerId)
-      : null;
+    const p = getPrinterObj(printerId);
     try {
-      if (p && p.connected) {
+      if (isPrinterConnected(printerId)) {
         disconnectBluetoothPrinter(printerId);
         if (typeof render === 'function') render();
-        if (typeof toast === 'function') toast(`Koneksi ${p.name} diputus`);
+        if (typeof toast === 'function') toast(`Koneksi ${p ? p.name : ''} diputus`);
         return false;
       }
       await reconnectSavedBluetoothPrinter(printerId);
@@ -392,6 +474,31 @@
         toast((err && err.message) ? err.message : 'Gagal menghubungkan printer Bluetooth');
       }
       return false;
+    }
+  }
+
+  // Samakan penanda "terhubung" di data dengan kondisi koneksi sebenarnya
+  function normalizePrinterConnFlags() {
+    if (typeof state === 'undefined' || !Array.isArray(state.printers)) return;
+    for (const p of state.printers) p.connected = isPrinterConnected(p.id);
+  }
+
+  // Sambung otomatis semua printer yang pernah dipasangkan (tanpa dialog)
+  let autoRunning = false;
+  async function autoConnectSavedPrinters() {
+    if (autoRunning || typeof state === 'undefined' || !Array.isArray(state.printers)) return;
+    autoRunning = true;
+    try {
+      for (const p of state.printers) {
+        if (p.enabled === false || isPrinterConnected(p.id)) continue;
+        if (!(p.btDeviceId || p.btRealName || loadSavedBtMeta()[p.id])) continue;
+        if (manualDisconnects.has(p.id)) continue;
+        try {
+          await reconnectSavedBluetoothPrinter(p.id, { allowPicker: false });
+        } catch (_) {}
+      }
+    } finally {
+      autoRunning = false;
     }
   }
 
@@ -448,5 +555,17 @@
   window.disconnectBluetoothPrinter = disconnectBluetoothPrinter;
   window.sendRawBytesToBluetoothPrinter = sendRawBytesToBluetoothPrinter;
   window.toggleReconnectPrinter = toggleReconnectPrinter;
+  window.repairBluetoothPrinter = repairBluetoothPrinter;
+  window.normalizePrinterConnFlags = normalizePrinterConnFlags;
+  window.autoConnectSavedPrinters = autoConnectSavedPrinters;
+  window.isPrinterBtConnected = isPrinterConnected;
   window.testPrintBluetoothPrinter = testPrintBluetoothPrinter;
+
+  window.addEventListener('load', () => {
+    normalizePrinterConnFlags();
+    setTimeout(autoConnectSavedPrinters, 1500);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) setTimeout(autoConnectSavedPrinters, 800);
+  });
 })();
