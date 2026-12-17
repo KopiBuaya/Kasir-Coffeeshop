@@ -1,3 +1,15 @@
+# Tambahan: tombol "Mulai dari Nol"
+
+Hanya file app_update-v2_7_4-pdf-table.js yang berubah.
+- Lokasi: Kelola > Toko & Outlet > Akun, Database & Backup Data > "Mulai dari Nol".
+- Berlaku untuk OUTLET AKTIF saja.
+- Selalu dihapus: transaksi, kas keluar, bill tersimpan, catatan stok menu & bahan, log cetak.
+- Pilihan menu & bahan: (1) pertahankan, stok di-nol-kan [default], (2) pertahankan semuanya, (3) kosongkan total.
+- Tidak dihapus: pengaturan toko, printer, pelanggan, diskon kategori/keseluruhan, PIN, daftar outlet.
+- Pengaman: PIN, ketik HAPUS, backup JSON otomatis diunduh dulu.
+
+---
+
 # D'PAWIRO Kasir v3.0.0 — Alur Dapur, Cetak Semua, PIN Pengaman, Ringkasan Harian
 
 Isi paket yang berubah (upload bersama file lama; bluetooth-printer-dpawiro.js, manifest.json, icons, sw.js TIDAK berubah):
