@@ -112,11 +112,18 @@
       for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0x7f;
       return u;
     };
-    const emit = (rows, bold = false) => {
-      if (bold) add(new Uint8Array([0x1b, 0x45, 0x01]));
+    const emit = (rows, opts = {}) => {
+      if (typeof opts === 'boolean') opts = { bold: opts };
+      if (opts.bold) add(new Uint8Array([0x1b, 0x45, 0x01]));
+      if (opts.small) add(new Uint8Array([0x1b, 0x4d, 0x01])); // font B (lebih kecil)
+      if (opts.big) add(new Uint8Array([0x1d, 0x21, 0x11]));   // lebar & tinggi 2x
       for (const row of rows) add(asciiBytes(row + '\n'));
-      if (bold) add(new Uint8Array([0x1b, 0x45, 0x00]));
+      if (opts.big) add(new Uint8Array([0x1d, 0x21, 0x00]));
+      if (opts.small) add(new Uint8Array([0x1b, 0x4d, 0x00]));
+      if (opts.bold) add(new Uint8Array([0x1b, 0x45, 0x00]));
     };
+    // Lebar kolom font kecil (font B): 58mm = 42, 80mm = 64
+    const smallWidth = (w) => (w <= 32 ? 42 : (w <= 48 ? 64 : Math.floor(w * 1.33)));
 
     add(new Uint8Array([0x1b, 0x40]));       // ESC @  : reset
     add(new Uint8Array([0x1b, 0x74, 0x00])); // ESC t 0: code page PC437
@@ -129,11 +136,14 @@
       if (entry && typeof entry === 'object' && ('left' in entry || 'right' in entry)) {
         emit(formatEscPosLeftRight(entry.left || '', entry.right || '', width), !!entry.bold);
       } else if (entry && typeof entry === 'object' && 'text' in entry) {
+        const small = !!entry.small;
+        const big = !!entry.big;
+        const w = big ? Math.max(8, Math.floor(width / 2)) : (small ? smallWidth(width) : width);
         const hang = entry.hang != null ? entry.hang : (entry.align ? 0 : autoHang(entry.text));
-        let rows = wrapEscPosText(entry.text, width, hang);
-        if (entry.align === 'center') rows = rows.map((r) => padCenter(r, width));
-        else if (entry.align === 'right') rows = rows.map((r) => padRight(r, width));
-        emit(rows, !!entry.bold);
+        let rows = wrapEscPosText(entry.text, w, hang);
+        if (entry.align === 'center') rows = rows.map((r) => padCenter(r, w));
+        else if (entry.align === 'right') rows = rows.map((r) => padRight(r, w));
+        emit(rows, { bold: !!entry.bold || big, small, big });
       } else {
         const rawLine = String(entry);
         if (/^[-=]+$/.test(rawLine)) {
@@ -398,8 +408,8 @@
       const maxLogoPx = is80mm ? 320 : 224;
       const testLines = [
         { text: st.name || "D'PAWIRO", align: 'center', bold: true },
-        ...(st.address ? [{ text: st.address, align: 'center' }] : []),
-        ...(st.phone ? [{ text: `Telp/WA: ${st.phone}`, align: 'center' }] : []),
+        ...(st.address ? [{ text: st.address, align: 'center', small: true }] : []),
+        ...(st.phone ? [{ text: `Telp/WA: ${st.phone}`, align: 'center', small: true }] : []),
         '--------------------------------',
         { text: 'TEST CETAK PRINTER', align: 'center', bold: true },
         `Printer: ${p ? p.name : printerId}`,
