@@ -71,15 +71,31 @@ async function connectBluetoothPrinterDirect(printerOrId) {
   return entry;
 }
 
+function formatEscPosLeftRight(leftText, rightText, width = 32) {
+  const l = String(leftText ?? '');
+  const r = String(rightText ?? '');
+  if (!r) return l;
+  if (l.length + r.length + 1 <= width) {
+    return l + ' '.repeat(width - l.length - r.length) + r;
+  }
+  return l + '\n' + ' '.repeat(Math.max(0, width - r.length)) + r;
+}
+
 function buildEscPosReceiptBytes(lines = []) {
   const encoder = new TextEncoder();
   const chunks = [];
   chunks.push(new Uint8Array([0x1b, 0x40])); // ESC @ (Initialize)
+  chunks.push(new Uint8Array([0x1b, 0x21, 0x00])); // Normal font crisp
   chunks.push(new Uint8Array([0x1b, 0x61, 0x00])); // Left align
-  for (const line of lines) {
-    chunks.push(encoder.encode(String(line) + '\n'));
+  for (const entry of lines) {
+    if (entry && typeof entry === 'object' && ('left' in entry || 'right' in entry)) {
+      const lineStr = formatEscPosLeftRight(entry.left || '', entry.right || '', 32);
+      chunks.push(encoder.encode(lineStr + '\n'));
+    } else {
+      chunks.push(encoder.encode(String(entry) + '\n'));
+    }
   }
-  chunks.push(new Uint8Array([0x0a, 0x0a, 0x0a])); // Feed kertas
+  chunks.push(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a])); // Feed kertas cukup
   const totalLen = chunks.reduce((acc, arr) => acc + arr.length, 0);
   const out = new Uint8Array(totalLen);
   let offset = 0;
@@ -144,5 +160,7 @@ async function toggleReconnectPrinter(id) {
     if (typeof saveLocalState === 'function') saveLocalState();
     if (typeof render === 'function') render();
     if (typeof toast === 'function') toast((err && err.message) ? err.message : `Gagal konek Bluetooth ke ${p.name}`);
+  } finally {
+    p.reconnecting = false;
   }
 }
