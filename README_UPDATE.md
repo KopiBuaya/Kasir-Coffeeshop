@@ -1,7 +1,4 @@
-# VARIAN TEMA MERAH GELAP & PUTIH (v2.9.8-merah)
-Sama persis dengan v2.9.8 biru; hanya warna tema yang diganti: merah marun (#9b1c25) & putih, mode gelap merah-hitam.
-
-# D'PAWIRO Kasir v2.9.8 — Tema Biru & Putih + Tombol Cetak Besar + Struk Rapi + Kategori per Printer
+# D'PAWIRO Kasir v2.9.9 — Tema Biru & Putih + Tombol Cetak Besar + Struk Rapi + Kategori per Printer
 
 Isi paket (upload semuanya, termasuk folder `icons`):
 - index.html, app_update-v2_7_4-pdf-table.js, bluetooth-printer-dpawiro.js (sw.js TIDAK disertakan: biarkan sw.js yang sudah ada di hosting)
@@ -17,5 +14,7 @@ Perubahan:
 
 - Header struk: alamat, telp/WA, TikTok, dan IG kini memakai huruf lebih kecil dan masing-masing di baris sendiri (tidak menyatu/terpotong lagi).
 - Tiket Dapur & Meja Bar: tanpa header D'PAWIRO dan tanpa footer; hanya judul besar "DAPUR" atau "MEJA BAR" (huruf 2x), lalu info pesanan dan item.
+
+- Bluetooth: printer yang pernah dipasangkan kini tersambung otomatis saat aplikasi dibuka / kembali ke aplikasi, dan menyambung ulang sendiri jika terputus. Saat cetak, tidak ada lagi dialog pilih printer kecuali memang belum pernah dipasangkan. Jika dialog muncul, hanya printer tersimpan yang ditampilkan. Tombol baru "Ganti Perangkat" di Kelola > Printer untuk memilih perangkat lain. Status "Terhubung" kini mengikuti kondisi koneksi sebenarnya.
 
 Cara pasang: upload ke hosting HTTPS, buka di Chrome, hard refresh sekali.
