@@ -722,31 +722,31 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #fdf7f6;
+      --bg: #f6f9fe;
       --sf: #ffffff;
-      --tx: #2a1315;
-      --mut: #6e5558;
-      --ln: #ecd9d7;
-      --pri: #9b1c25;
-      --pri-2: #7f1520;
-      --pri-soft: #f8e8e7;
-      --pri-tx: #9b1c25;
+      --tx: #14233d;
+      --mut: #55657f;
+      --ln: #dce5f3;
+      --pri: #2a62c4;
+      --pri-2: #1f4fa3;
+      --pri-soft: #e6eefb;
+      --pri-tx: #2a62c4;
       --on-pri: #ffffff;
       --ok: #15803d;
       --bad: #b91c1c;
       --warn: #b45309;
     }
     html[data-theme="dark"] {
-      --bg: #1c0e10;
-      --sf: #2a1618;
-      --tx: #f7ebea;
-      --mut: #cfb0b2;
-      --ln: #4a2c2f;
-      --pri: #d9646d;
-      --pri-2: #c9535d;
-      --pri-soft: #3d2023;
-      --pri-tx: #f0a3a8;
-      --on-pri: #2a0a0d;
+      --bg: #0f1829;
+      --sf: #17233a;
+      --tx: #e8eef9;
+      --mut: #a7b6d0;
+      --ln: #2a3a58;
+      --pri: #7ea8ee;
+      --pri-2: #6b97e3;
+      --pri-soft: #1f2f4d;
+      --pri-tx: #9dbcf3;
+      --on-pri: #0b1a33;
       --ok: #86efac;
       --bad: #fca5a5;
       --warn: #fcd34d;
@@ -863,7 +863,7 @@ function ensureKasirStyles() {
       cursor: pointer;
       color: var(--tx);
     }
-    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(155, 28, 37, 0.18); }
+    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(42, 98, 196, 0.18); }
     .var-box {
       margin-top: 12px;
       padding: 12px;
@@ -5924,6 +5924,7 @@ function renderKelola() {
           <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
             <button type="button" class="btn ${p.connected ? 'g' : ''} s" onclick="toggleReconnectPrinter('${esc(p.id)}')">${p.connected ? 'Putuskan BT' : 'Sambung BT'}</button>
             <button type="button" class="btn g s" style="min-height:44px;font-size:14px;font-weight:800;padding:8px 16px" onclick="testPrintBluetoothPrinter('${esc(p.id)}')">🖨 Test Cetak</button>
+            <button type="button" class="btn g s" onclick="repairBluetoothPrinter('${esc(p.id)}')">Ganti Perangkat</button>
             <button type="button" class="btn g s" onclick="togglePrinterDevice('${esc(p.id)}')">${p.enabled === false ? 'Aktifkan' : 'Nonaktifkan'}</button>
             <button type="button" class="btn d s" onclick="deletePrinterDevice('${esc(p.id)}')">Hapus</button>
           </div>
@@ -6158,6 +6159,7 @@ function renderMobileBar() {
 }
 
 function render() {
+  if (typeof normalizePrinterConnFlags === 'function') normalizePrinterConnFlags();
   renderHeader();
   const v = document.getElementById('v');
   if (!v) return;
