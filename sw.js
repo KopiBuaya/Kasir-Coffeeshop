@@ -1,9 +1,9 @@
-const CACHE_NAME = 'dpawiro-kasir-v3_0_1';
+const CACHE_NAME = 'dpawiro-kasir-v3_0_6';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './app_update-v2_7_4-pdf-table.js?v=3.0.0',
-  './bluetooth-printer-dpawiro.js?v=3.0.0',
+  './app_update-v2_7_4-pdf-table.js?v=3.0.6',
+  './bluetooth-printer-dpawiro.js?v=3.0.1',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
