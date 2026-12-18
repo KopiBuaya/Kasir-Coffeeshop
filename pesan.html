@@ -7,7 +7,7 @@
 <title>Pesan D'PAWIRO</title>
 <style>
 /* Tema sama dengan aplikasi kasir */
-:root{--bg:#f5f5f5;--sf:#fff;--tx:#222222;--mut:#777777;--ln:#e8e8e8;--pri:#d84a3a;--pri-2:#bf3d2f;--pri-soft:#fdece9;--on-pri:#fff;--bad:#b91c1c;--warn:#b45309}
+:root{--bg:#ffffff;--sf:#fff;--tx:#222222;--mut:#777777;--ln:#e8e8e8;--pri:#d84a3a;--pri-2:#bf3d2f;--pri-soft:#fdece9;--on-pri:#fff;--bad:#b91c1c;--warn:#b45309}
 html[data-theme=dark]{--bg:#1a1514;--sf:#261e1d;--tx:#f3eae8;--mut:#c2b0ac;--ln:#3d2f2d;--pri:#f08a7a;--pri-2:#e47464;--pri-soft:#3a2623;--on-pri:#2b0f0b;--bad:#fca5a5;--warn:#fcd34d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -17,7 +17,7 @@ button{cursor:pointer}
 .w{max-width:640px;margin:0 auto;padding:0 14px}
 #hd{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1.5px solid var(--ln);padding:calc(env(safe-area-inset-top,0px) + 10px) 0 8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1{margin:0;font-size:19px;font-weight:800;color:var(--pri)}
+h1{margin:0;font-size:19px;font-weight:800;color:var(--tx)}
 .mut{color:var(--mut);font-size:13px}
 .btn{border:1.5px solid var(--pri);background:var(--pri);color:var(--on-pri);border-radius:8px;padding:7px 12px;font-weight:700}
 .btn.g{background:var(--sf);color:var(--tx);border-color:var(--ln)}
@@ -28,19 +28,19 @@ h1{margin:0;font-size:19px;font-weight:800;color:var(--pri)}
 .chips::-webkit-scrollbar{display:none}
 .chips .btn{flex:none;border-radius:999px;padding:6px 14px}
 .promo{margin-top:10px}
-.promo{margin-top:12px;background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:9px 12px;font-weight:700;font-size:13.5px;display:none}
+.promo{margin-top:12px;background:var(--pri-soft);color:var(--tx);border-radius:12px;padding:9px 12px;font-weight:700;font-size:13.5px;display:none}
 h2{font-size:15px;font-weight:800;margin:20px 0 8px;scroll-margin-top:135px}
 .card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;box-shadow:0 2px 10px rgba(30,23,26,.04);margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .card.off{opacity:.5}
 .nm{font-weight:700}
-.pr{margin-top:2px;font-weight:800;color:var(--pri)}
+.pr{margin-top:2px;font-weight:800;color:var(--tx)}
 .pr s{color:var(--mut);font-weight:500;font-size:13px;margin-right:6px}
 .tag{margin-left:6px;background:var(--pri-soft);color:var(--warn);border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800}
 .vs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .vs .btn{padding:3px 10px;font-size:12.5px;border-radius:7px}
 .act{flex:none}
 .step{display:inline-flex;align-items:center;background:var(--pri-soft);border-radius:8px}
-.step button{width:34px;height:34px;border:0;background:none;font-size:19px;font-weight:800;color:var(--pri)}
+.step button{width:34px;height:34px;border:0;background:none;font-size:19px;font-weight:800;color:var(--tx)}
 .step b{min-width:22px;text-align:center}
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1.5px solid var(--ln);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
 #bar .btn{width:100%;max-width:640px;margin:0 auto;display:flex;justify-content:space-between;padding:13px 16px;font-size:16px;border-radius:12px}
