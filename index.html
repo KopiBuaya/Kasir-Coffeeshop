@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#2f6b4f">
+<meta name="theme-color" content="#d84a3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
@@ -13,31 +13,31 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
   :root {
-    --bg: #f5f8f4;
+    --bg: #f5f5f5;
       --sf: #ffffff;
-      --tx: #14281f;
-      --mut: #566b5f;
-      --ln: #dbe5dc;
-      --pri: #2f6b4f;
-      --pri-2: #25563f;
-      --pri-soft: #e4efe8;
-      --pri-tx: #2f6b4f;
+      --tx: #222222;
+      --mut: #777777;
+      --ln: #e8e8e8;
+      --pri: #d84a3a;
+      --pri-2: #bf3d2f;
+      --pri-soft: #fdece9;
+      --pri-tx: #d84a3a;
       --on-pri: #ffffff;
       --ok: #0e7490;
       --bad: #b91c1c;
       --warn: #b45309;
   }
   html[data-theme="dark"] {
-    --bg: #0f1a14;
-      --sf: #17261d;
-      --tx: #e8f1ea;
-      --mut: #a6bcad;
-      --ln: #2a3f31;
-      --pri: #7cc09c;
-      --pri-2: #69b08b;
-      --pri-soft: #1f3328;
-      --pri-tx: #9bd3b3;
-      --on-pri: #0b1f14;
+    --bg: #1a1514;
+      --sf: #261e1d;
+      --tx: #f3eae8;
+      --mut: #c2b0ac;
+      --ln: #3d2f2d;
+      --pri: #f08a7a;
+      --pri-2: #e47464;
+      --pri-soft: #3a2623;
+      --pri-tx: #f7a698;
+      --on-pri: #2b0f0b;
       --ok: #67e8f9;
       --bad: #fca5a5;
       --warn: #fcd34d;
@@ -133,12 +133,12 @@
 
 <div id="t"></div>
 
-<script src="app_update-v2_7_4-pdf-table.js?v=3.0.1"></script>
+<script src="app_update-v2_7_4-pdf-table.js?v=3.0.6"></script>
 <script src="bluetooth-printer-dpawiro.js?v=3.0.1"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=3.0.0').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=3.0.1').catch(() => {});
     });
   }
 </script>
