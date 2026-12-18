@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d84a3a">
+<title>Pesan D'PAWIRO</title>
+<style>
+/* Tema sama dengan aplikasi kasir */
+:root{--bg:#f5f5f5;--sf:#fff;--tx:#222222;--mut:#777777;--ln:#e8e8e8;--pri:#d84a3a;--pri-2:#bf3d2f;--pri-soft:#fdece9;--on-pri:#fff;--bad:#b91c1c;--warn:#b45309}
+html[data-theme=dark]{--bg:#1a1514;--sf:#261e1d;--tx:#f3eae8;--mut:#c2b0ac;--ln:#3d2f2d;--pri:#f08a7a;--pri-2:#e47464;--pri-soft:#3a2623;--on-pri:#2b0f0b;--bad:#fca5a5;--warn:#fcd34d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.w{max-width:640px;margin:0 auto;padding:0 14px}
+#hd{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1.5px solid var(--ln);padding:calc(env(safe-area-inset-top,0px) + 10px) 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:19px;font-weight:800;color:var(--pri)}
+.mut{color:var(--mut);font-size:13px}
+.btn{border:1.5px solid var(--pri);background:var(--pri);color:var(--on-pri);border-radius:8px;padding:7px 12px;font-weight:700}
+.btn.g{background:var(--sf);color:var(--tx);border-color:var(--ln)}
+.btn.g.on{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
+.btn:disabled{opacity:.5}
+#q{width:100%;background:var(--sf);color:var(--tx);border:1.5px solid var(--ln);border-radius:8px;padding:9px 12px;margin-bottom:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+.chips::-webkit-scrollbar{display:none}
+.chips .btn{flex:none;border-radius:999px;padding:6px 14px}
+.promo{margin-top:10px}
+.promo{margin-top:12px;background:var(--pri-soft);color:var(--pri);border-radius:12px;padding:9px 12px;font-weight:700;font-size:13.5px;display:none}
+h2{font-size:15px;font-weight:800;margin:20px 0 8px;scroll-margin-top:135px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;box-shadow:0 2px 10px rgba(30,23,26,.04);margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.card.off{opacity:.5}
+.nm{font-weight:700}
+.pr{margin-top:2px;font-weight:800;color:var(--pri)}
+.pr s{color:var(--mut);font-weight:500;font-size:13px;margin-right:6px}
+.tag{margin-left:6px;background:var(--pri-soft);color:var(--warn);border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800}
+.vs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vs .btn{padding:3px 10px;font-size:12.5px;border-radius:7px}
+.act{flex:none}
+.step{display:inline-flex;align-items:center;background:var(--pri-soft);border-radius:8px}
+.step button{width:34px;height:34px;border:0;background:none;font-size:19px;font-weight:800;color:var(--pri)}
+.step b{min-width:22px;text-align:center}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1.5px solid var(--ln);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#bar .btn{width:100%;max-width:640px;margin:0 auto;display:flex;justify-content:space-between;padding:13px 16px;font-size:16px;border-radius:12px}
+main{padding-bottom:96px}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:640px;max-height:94vh;overflow-y:auto;background:var(--sf);border:2px solid var(--ln);border-radius:14px 14px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.sheet h3{margin:0 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--ln)}
+.sum{padding-top:6px;font-size:14px}
+.sum .ln{border:0;padding:2px 0}
+.sum .d{color:var(--warn)}
+.sum .t{font-size:18px;font-weight:800;padding-top:6px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;font-weight:600}
+input[type=text],input[type=tel],input[type=datetime-local],textarea{width:100%;background:var(--sf);color:var(--tx);border:1.5px solid var(--ln);border-radius:8px;padding:9px 10px}
+textarea{min-height:68px;resize:vertical}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{position:relative;margin:0}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opt span{display:block;text-align:center;border:1.5px solid var(--ln);border-radius:8px;padding:11px 2px;font-weight:700;font-size:13.5px;background:var(--sf)}
+.opt input:checked+span{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+.opt input:focus-visible+span{outline:3px solid var(--pri);outline-offset:2px}
+.err{color:var(--bad);font-weight:700;font-size:13.5px;min-height:20px;margin-top:8px}
+.wa{width:100%;margin-top:4px;background:#1fa855;border-color:#1fa855;color:#fff;padding:14px;font-size:16px;border-radius:12px}
+.qr{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:14px;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<div class="w" id="top" style="padding-top:calc(env(safe-area-inset-top,0px) + 14px)">
+  <div class="row"><div><h1 id="sn">D'PAWIRO</h1><div class="mut" id="sa"></div></div><button class="btn g" id="qrb" type="button">Kode QR</button></div>
+  <div class="promo" id="promo"></div>
+</div>
+<header id="hd"><div class="w">
+  <input type="search" id="q" placeholder="Cari menu…" aria-label="Cari menu" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</div></header>
+<div class="w"><main id="menu"><p class="mut">Memuat menu…</p></main></div>
+<div id="bar"><button class="btn" id="cart" type="button"><span id="cn"></span><span id="ct"></span></button></div>
+
+<div class="ov" id="ov1"><form class="sheet" id="f" novalidate>
+  <h3>Pesanan Anda <button type="button" class="btn g" data-close aria-label="Tutup">✕</button></h3>
+  <div id="lines"></div><div class="sum" id="sum"></div>
+  <label for="nm">Nama</label><input id="nm" type="text" autocomplete="name" placeholder="Nama lengkap">
+  <label for="wa">Nomor WhatsApp</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+  <label for="ad" id="adl">Alamat</label><textarea id="ad" autocomplete="street-address" placeholder="Alamat lengkap"></textarea>
+  <label for="dt" id="dtl">Tanggal pesan</label><input id="dt" type="datetime-local">
+  <label for="nt">Keterangan</label><textarea id="nt"></textarea>
+  <label>Jenis pesanan</label>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="ty" value="Reservasi"><span>Reservasi</span></label>
+    <label class="opt"><input type="radio" name="ty" value="Ambil Tempat" checked><span>Ambil Tempat</span></label>
+    <label class="opt"><input type="radio" name="ty" value="Delivery"><span>Delivery</span></label>
+  </div>
+  <div class="mut" id="hint" style="margin-top:6px;min-height:18px"></div>
+  <div class="err" id="err" role="alert"></div>
+  <button type="submit" class="btn wa">Kirim pesanan lewat WhatsApp</button>
+</form></div>
+
+<div class="ov" id="ov2"><div class="sheet">
+  <h3>Pesan lewat QR <button type="button" class="btn g" data-close aria-label="Tutup">✕</button></h3>
+  <div class="qr"><div id="qrc"></div></div>
+  <p class="mut" style="margin:0 0 10px">Scan dengan kamera HP untuk membuka halaman ini. Cetak dan tempel di meja atau kasir.</p>
+  <button class="btn g" id="cp" type="button" style="width:100%">Salin tautan</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const CONFIG={
+  WA_NUMBER:'6281234567890',   // nomor WA toko (62…), dipakai bila nomor toko di kasir kosong
+  FIREBASE:null,               // {apiKey:'…', projectId:'…'} → menu, diskon & stok otomatis dari kasir
+  ORDER:['Black Coffee','White Coffee','Matcha','Tea','Chocolatte','Chocolate','Smoothies','Kenyang','Camilan','Extra','Lainnya','Roast Bean','Roasted Bean','Paket','Handcraft'], // urutan tombol kategori (hanya di halaman ini)
+  HIDE:[]                      // kategori yang disembunyikan dari halaman ini, mis. ['Handcraft','Roasted Bean']
+};
+/* Menu contoh: tampil bila Firebase belum diisi / gagal dimuat */
+let D={store:{name:"D'PAWIRO",address:'Jl. Joglo Eyang, Yogyakarta',phone:'',taxPct:0,servicePct:0},
+  menu:[
+  {id:'m1',name:'Kopi Susu Pawiro',cat:'Kopi',price:18000,stock:50,variants:[{id:'v1a',name:'Panas',priceDelta:0},{id:'v1b',name:'Es',priceDelta:2000}]},
+  {id:'m2',name:'Kopi Hitam Tubruk',cat:'Kopi',price:12000,stock:50,variants:[{id:'v2a',name:'Panas',priceDelta:0},{id:'v2b',name:'Es',priceDelta:1500}]},
+  {id:'m3',name:'Es Teh Kampul',cat:'Minuman',price:8000,stock:60,variants:[]},
+  {id:'m4',name:'Sego Ndok Pawiro',cat:'Makanan',price:15000,stock:30,variants:[{id:'v4a',name:'Pedas Sedang',priceDelta:0},{id:'v4b',name:'Ekstra Pedas',priceDelta:2000}]},
+  {id:'m5',name:'Pisang Goreng Krispi',cat:'Camilan',price:12000,stock:25,variants:[]}],
+  menuDiscounts:{},categoryDiscounts:{},globalDiscount:{type:'none',value:0}};
+
+/* tema: ikut pilihan di kasir (bila ada di perangkat ini), jika tidak ikut pengaturan HP */
+try{const t=localStorage.getItem('dpawiro_kasir_theme_v1')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(_){}
+
+const $=s=>document.querySelector(s),rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cart=[],pick={},cat='Semua';
+
+function cut(base,d){const v=Number(d&&d.value)||0;if(!d||!d.type||d.type==='none'||v<=0||base<=0)return 0;
+  return d.type==='percent'?Math.round(base*Math.min(100,v)/100):Math.min(base,Math.round(v));}
+const dl=d=>d.type==='percent'?d.value+'%':rp(d.value);
+const cg=m=>(String(m.cat||'').trim().toLowerCase()==='lainnya'?'Extra':m.cat)||'Umum',vars=m=>m.variants||[],left=m=>typeof m.stock==='number'?m.stock:Infinity;
+const lc=s=>String(s).trim().toLowerCase(),hid=c=>CONFIG.HIDE.some(h=>lc(h)===lc(c));
+const items=()=>D.menu.filter(m=>m.active!==false&&!hid(cg(m)));
+const rank=c=>{const o=CONFIG.ORDER.map(lc),i=o.indexOf(lc(c));if(i>=0)return i;const l=o.indexOf('extra');return l>=0?l-.5:o.length;};
+const cats=()=>[...new Set(items().map(cg))].sort((a,b)=>rank(a)-rank(b));
+const unit=(m,v)=>m.price+(v?Number(v.priceDelta)||0:0);
+const shown=(m,v)=>{const b=unit(m,v),a=b-cut(b,D.menuDiscounts[m.id]);return a-cut(a,D.categoryDiscounts[cg(m)]);};
+const curVar=m=>vars(m).find(x=>x.id===pick[m.id])||vars(m)[0]||null;
+const qtyOf=id=>cart.filter(c=>c.id===id).reduce((s,c)=>s+c.qty,0);
+
+async function sync(){
+  const c=CONFIG.FIREBASE;if(!(c&&c.apiKey&&c.projectId))return;
+  try{
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${c.projectId}/databases/(default)/documents/dpawiro_public/menu?key=${c.apiKey}`);
+    if(!r.ok)return;const p=JSON.parse((await r.json()).fields.json.stringValue);
+    D={...D,...p,menuDiscounts:p.menuDiscounts||{},categoryDiscounts:p.categoryDiscounts||{},globalDiscount:p.globalDiscount||{type:'none',value:0}};
+    cart=cart.filter(l=>D.menu.some(m=>m.id===l.id&&m.active!==false));
+    paint();
+  }catch(e){console.warn('Sinkron menu gagal',e);}
+}
+function paint(){
+  const s=D.store||{};document.title='Pesan '+(s.name||"D'PAWIRO");$('#sn').textContent=s.name||"D'PAWIRO";$('#sa').textContent=s.address||'';
+  if(cat!=='Semua'&&!cats().includes(cat))cat='Semua';
+  const out=[],g=D.globalDiscount;
+  if(g&&g.type!=='none'&&g.value>0)out.push(`Diskon ${dl(g)} untuk semua pesanan`);
+  for(const[k,d]of Object.entries(D.categoryDiscounts||{}))if(d&&d.type!=='none'&&d.value>0&&cats().includes(k))out.push(`${esc(k)}: diskon ${dl(d)}`);
+  const n=Object.keys(D.menuDiscounts||{}).filter(id=>items().some(m=>m.id===id)).length;if(n)out.push(`${n} menu sedang promo`);
+  $('#promo').innerHTML=out.map(t=>`<div>${t}</div>`).join('');$('#promo').style.display=out.length?'block':'none';
+  $('#chips').innerHTML=['Semua',...cats()].map(c=>`<button type="button" class="btn g${c===cat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const q=lc($('#q').value),hit=m=>!q||lc(m.name).includes(q)||lc(cg(m)).includes(q);
+  $('#menu').innerHTML=((q||cat==='Semua')?cats():[cat]).map(g=>{const L=items().filter(m=>cg(m)===g&&hit(m));return L.length?`<h2>${esc(g)}</h2>`+L.map(row).join(''):'';}).join('')||`<p class="mut">${q?'Menu tidak ditemukan.':'Menu belum tersedia.'}</p>`;
+  totals();if($('#ov1').classList.contains('on'))lines();
+}
+function row(m){
+  const v=curVar(m),base=unit(m,v),now=shown(m,v),off=left(m)<=0,q=cart.filter(c=>c.id===m.id&&c.vid===(v&&v.id)).reduce((s,c)=>s+c.qty,0);
+  const d=[D.menuDiscounts[m.id],D.categoryDiscounts[cg(m)]].find(x=>cut(1e6,x));
+  return`<div class="card${off?' off':''}"><div><div class="nm">${esc(m.name)}${d?`<span class="tag">-${dl(d)}</span>`:''}</div>
+  <div class="pr">${now<base?`<s>${rp(base)}</s>`:''}${rp(now)}</div>
+  ${vars(m).length?`<div class="vs">${vars(m).map(x=>`<button type="button" class="btn g${x.id===(v&&v.id)?' on':''}" data-pv="${esc(m.id)}" data-v="${esc(x.id)}">${esc(x.name)}${x.priceDelta?' +'+rp(x.priceDelta):''}</button>`).join('')}</div>`:''}</div>
+  <div class="act">${off?'<button class="btn" disabled>Habis</button>':q?`<div class="step"><button type="button" data-dec="${esc(m.id)}" aria-label="Kurangi">−</button><b>${q}</b><button type="button" data-inc="${esc(m.id)}" aria-label="Tambah">+</button></div>`:`<button class="btn" type="button" data-inc="${esc(m.id)}">Tambah</button>`}</div></div>`;
+}
+function change(id,d,vid){
+  const m=D.menu.find(x=>x.id===id);if(!m)return;const v=vid===undefined?curVar(m):vars(m).find(x=>x.id===vid),k=v?v.id:undefined;
+  let l=cart.find(c=>c.id===id&&c.vid===k);
+  if(d>0&&qtyOf(id)>=left(m))return;
+  if(!l){if(d<0)return;l={id,vid:k,qty:0};cart.push(l);}
+  l.qty+=d;if(l.qty<=0)cart=cart.filter(c=>c!==l);paint();
+}
+function calc(){
+  let sub=0,md=0;const ca={},L=[];
+  for(const c of cart){const m=D.menu.find(x=>x.id===c.id);if(!m)continue;
+    const v=vars(m).find(x=>x.id===c.vid),ls=unit(m,v)*c.qty,k=cut(ls,D.menuDiscounts[m.id]);
+    sub+=ls;md+=k;ca[cg(m)]=(ca[cg(m)]||0)+ls-k;L.push({name:m.name+(v?' ('+v.name+')':''),qty:c.qty,ls,id:m.id,vid:c.vid||''});}
+  let cd=0;for(const[g,a]of Object.entries(ca))cd+=cut(a,D.categoryDiscounts[g]);
+  const af=Math.max(0,sub-md-cd),gd=cut(af,D.globalDiscount),net=af-gd,s=D.store||{};
+  const svc=Math.round(net*(Number(s.servicePct)||0)/100),tax=Math.round((net+svc)*(Number(s.taxPct)||0)/100);
+  return{L,sub,disc:md+cd+gd,svc,tax,total:net+svc+tax,n:cart.reduce((a,c)=>a+c.qty,0)};
+}
+function totals(){const t=calc();$('#cn').textContent=t.n?`${t.n} item`:'Lihat pesanan / Reservasi';$('#ct').textContent=t.n?rp(t.total):'';}
+function lines(){
+  const t=calc();
+  $('#lines').innerHTML=t.L.length?t.L.map(l=>`<div class="ln"><div>${esc(l.name)}<br><span class="mut">${l.qty} × ${rp(l.ls/l.qty)}</span></div><div class="step"><button type="button" data-dec="${esc(l.id)}" data-vv="${esc(l.vid)}" aria-label="Kurangi">−</button><b>${l.qty}</b><button type="button" data-inc="${esc(l.id)}" data-vv="${esc(l.vid)}" aria-label="Tambah">+</button></div></div>`).join('')
+   :'<p class="mut">Belum ada menu dipilih. Untuk reservasi, Anda boleh langsung mengisi data di bawah.</p>';
+  const r=[['Subtotal',t.sub]];if(t.disc)r.push(['Diskon',-t.disc,'d']);if(t.svc)r.push(['Biaya layanan',t.svc]);if(t.tax)r.push(['Pajak',t.tax]);
+  $('#sum').innerHTML=t.L.length?r.map(([a,b,c])=>`<div class="ln ${c||''}"><span>${a}</span><span>${b<0?'-'+rp(-b):rp(b)}</span></div>`).join('')+`<div class="ln t"><span>Total</span><span>${rp(t.total)}</span></div>`:'';
+}
+const type=()=>document.querySelector('input[name=ty]:checked').value;
+function onType(){const t=type();
+  $('#dtl').textContent={Reservasi:'Tanggal & jam datang','Ambil Tempat':'Tanggal & jam ambil',Delivery:'Tanggal & jam antar'}[t];
+  $('#adl').textContent=t==='Delivery'?'Alamat pengantaran':'Alamat (opsional)';
+  $('#nt').placeholder=t==='Reservasi'?'Mis. 4 orang, dekat jendela':t==='Delivery'?'Mis. patokan rumah, titip ke satpam':'Catatan untuk pesanan';
+  $('#hint').textContent={Reservasi:'Meja dikonfirmasi lewat WhatsApp.','Ambil Tempat':'Ambil langsung di toko sesuai jam yang dipilih.',Delivery:'Ongkir dikonfirmasi admin lewat WhatsApp.'}[t];}
+const waNum=s=>{let d=String(s).replace(/\D/g,'');return d.startsWith('0')?'62'+d.slice(1):d.startsWith('8')?'62'+d:d;};
+const open_=id=>{$(id).classList.add('on');document.body.style.overflow='hidden';};
+const closeAll=()=>{document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));document.body.style.overflow='';};
+const fmtDt=v=>{const d=new Date(v);return isNaN(d)?v:d.toLocaleString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,.ov');if(!b)return;const d=b.dataset;
+  if(d.c){cat=d.c;$('#q').value='';paint();scrollTo({top:Math.min(scrollY,$('#top').offsetHeight)});}
+  else if(d.pv){pick[d.pv]=d.v;paint();}
+  else if(d.inc||d.dec)change(d.inc||d.dec,d.inc?1:-1,d.vv);
+  else if(b.id==='cart'){lines();onType();open_('#ov1');}
+  else if(b.id==='qrb'){const u=location.href.split('#')[0];$('#qrc').innerHTML='';try{new QRCode($('#qrc'),{text:u,width:220,height:220});}catch(_){$('#qrc').textContent=u;}open_('#ov2');}
+  else if(b.id==='cp'){navigator.clipboard&&navigator.clipboard.writeText(location.href.split('#')[0]).then(()=>{b.textContent='Tautan tersalin';});}
+  else if(b.hasAttribute('data-close')||(b.classList.contains('ov')&&e.target===b))closeAll();
+});
+document.querySelectorAll('input[name=ty]').forEach(r=>r.addEventListener('change',onType));
+try{const s=JSON.parse(localStorage.getItem('dp_cust')||'{}');if(s.nm)$('#nm').value=s.nm;if(s.wa)$('#wa').value=s.wa;if(s.ad)$('#ad').value=s.ad;}catch(_){}
+{const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());$('#dt').min=n.toISOString().slice(0,16);}
+
+$('#f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=type(),nm=$('#nm').value.trim(),wa=waNum($('#wa').value),ad=$('#ad').value.trim(),dt=$('#dt').value,nt=$('#nt').value.trim(),c=calc(),err=m=>{$('#err').textContent=m;};
+  if(!c.L.length&&t!=='Reservasi')return err('Pilih minimal satu menu, atau ganti jenis pesanan ke Reservasi.');
+  if(!nm)return err('Nama wajib diisi.');
+  if(wa.length<10)return err('Nomor WhatsApp belum benar.');
+  if(t==='Delivery'&&!ad)return err('Alamat wajib diisi untuk Delivery.');
+  if(!dt)return err('Pilih tanggal dan jam.');
+  err('');try{localStorage.setItem('dp_cust',JSON.stringify({nm,wa:$('#wa').value,ad}));}catch(_){}
+  const s=D.store||{},n=new Date(),kode='WA-'+String(n.getMonth()+1).padStart(2,'0')+String(n.getDate()).padStart(2,'0')+'-'+String(Math.floor(Math.random()*900)+100);
+  let m=`*PESANAN ${(s.name||"D'PAWIRO").toUpperCase()}*\nKode: ${kode}\nJenis: *${t}*\n\nNama: ${nm}\nWA: ${wa}\n`;
+  if(ad)m+=`Alamat: ${ad}\n`;
+  m+=`${{Reservasi:'Waktu datang','Ambil Tempat':'Waktu ambil',Delivery:'Waktu antar'}[t]}: ${fmtDt(dt)}\n`;
+  if(c.L.length){m+=`\n*Menu:*\n`+c.L.map(l=>`${l.qty}x ${l.name} - ${rp(l.ls)}`).join('\n')+`\n\nSubtotal: ${rp(c.sub)}\n`;
+    if(c.disc)m+=`Diskon: -${rp(c.disc)}\n`;if(c.svc)m+=`Layanan: ${rp(c.svc)}\n`;if(c.tax)m+=`Pajak: ${rp(c.tax)}\n`;m+=`*Total: ${rp(c.total)}*\n`;}
+  if(nt)m+=`\nKeterangan: ${nt}\n`;
+  window.open(`https://wa.me/${waNum(s.phone||CONFIG.WA_NUMBER)}?text=${encodeURIComponent(m)}`,'_blank');
+});
+
+$('#q').addEventListener('input',paint);
+paint();sync();setInterval(sync,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+</script>
+</body>
+</html>
