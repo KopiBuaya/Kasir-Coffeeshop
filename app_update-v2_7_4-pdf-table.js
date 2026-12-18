@@ -1040,6 +1040,12 @@ function ensureKasirStyles() {
     }
     .pr { border-color: transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07); }
     html[data-theme="dark"] .pr { border-color: var(--ln); box-shadow: none; }
+    .pr { background: #fff3f0; }
+    html[data-theme="dark"] .pr { background: var(--sf); }
+    .tools-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tools-row .btn.s, .ing-act .btn.s { min-height: 34px; padding: 6px 12px; font-size: 12.5px; border-radius: 9px; }
+    .ing-act { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 6px; }
+    .ing-act .btn.s { flex: 0 0 auto; }
     .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(216, 74, 58, 0.20); }
     .var-box {
       margin-top: 12px;
@@ -5165,8 +5171,14 @@ function selectKasirCategory(catName) {
   state.cat = cleanCat;
   state.mobileCartView = false;
   saveLocalState();
+  const oldChips = document.querySelector('.chips');
+  const keepLeft = oldChips ? oldChips.scrollLeft : 0;
+  const keepY = window.scrollY || 0;
   render();
   applyCategoryFilterNow(cleanCat);
+  const newChips = document.querySelector('.chips');
+  if (newChips) newChips.scrollLeft = keepLeft;
+  window.scrollTo(0, keepY);
 }
 
 document.addEventListener('click', (ev) => {
@@ -6096,8 +6108,9 @@ function bulkOpnameModal() {
         <span>Catat nilai stok yang berkurang ke Kas Keluar (Operasional Lainnya)</span>
       </label>
       <div id="boSummary" class="card" style="padding:10px;margin-top:10px;background:rgba(127,127,127,0.08)">Belum ada perubahan.</div>
-      <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px">
+      <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn g s" onclick="cm()">Batal</button>
+        <button type="button" class="btn g s" onclick="submitBulkOpname(null, true)">Simpan & PDF</button>
         <button type="submit" class="btn s">Simpan Semua</button>
       </div>
     </form>
@@ -6148,10 +6161,109 @@ function updateBulkOpname() {
   }
 }
 
-async function submitBulkOpname(e) {
-  e.preventDefault();
-  const items = collectBulkOpname().filter((it) => Math.abs(it.delta) >= 0.0001);
-  if (!items.length) { toast('Tidak ada perubahan stok'); return; }
+function exportOpnamePDF(rows) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('Library PDF belum termuat'); return; }
+  const st = getEffectiveStoreSettings();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'mm', 'a4');
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const mx = 14;
+  const tw = pageW - mx * 2;
+  const c1 = tw * 0.62;
+  const rowH = 7;
+  const fmt = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 });
+  const now = new Date();
+  const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  let y = 16;
+
+  const header = () => {
+    doc.setFillColor(238, 238, 238);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.25);
+    doc.rect(mx, y, tw, rowH, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Nama Bahan', mx + 2.5, y + 4.8);
+    doc.text('Jumlah Fisik', mx + tw - 2.5, y + 4.8, { align: 'right' });
+    doc.setDrawColor(180, 180, 180);
+    doc.setLineWidth(0.15);
+    doc.line(mx + c1, y, mx + c1, y + rowH);
+    y += rowH;
+  };
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text('LAPORAN STOK OPNAME', mx, y);
+  y += 6;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.text(String(st.name || "D'PAWIRO"), mx, y);
+  y += 5;
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
+  doc.text(`${tgl}, ${jam}`, mx, y);
+  doc.setTextColor(0, 0, 0);
+  y += 6;
+  header();
+
+  rows.forEach((r, i) => {
+    if (y + rowH > pageH - 14) {
+      doc.addPage();
+      y = 16;
+      header();
+    }
+    if (i % 2 === 1) {
+      doc.setFillColor(248, 248, 248);
+      doc.rect(mx, y, tw, rowH, 'F');
+    }
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.15);
+    doc.line(mx, y + rowH, mx + tw, y + rowH);
+    doc.line(mx, y, mx, y + rowH);
+    doc.line(mx + tw, y, mx + tw, y + rowH);
+    doc.line(mx + c1, y, mx + c1, y + rowH);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(0, 0, 0);
+    const nm = doc.splitTextToSize(String(r.name), c1 - 5)[0] || '';
+    doc.text(nm, mx + 2.5, y + 4.8);
+    doc.text(`${fmt(r.qty)} ${r.unit}`, mx + tw - 2.5, y + 4.8, { align: 'right' });
+    y += rowH;
+  });
+
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p);
+    doc.setFontSize(8);
+    doc.setTextColor(120, 120, 120);
+    doc.text(`Halaman ${p} / ${pages}`, pageW / 2, pageH - 8, { align: 'center' });
+  }
+  doc.save(`stok-opname-${now.toISOString().slice(0, 10)}.pdf`);
+}
+
+async function submitBulkOpname(e, withPdf) {
+  if (e && e.preventDefault) e.preventDefault();
+  const all = collectBulkOpname();
+  const items = all.filter((it) => Math.abs(it.delta) >= 0.0001);
+  let pdfRows = null;
+  if (withPdf) {
+    const typed = new Map(all.map((it) => [it.ing.id, it.next]));
+    pdfRows = (state.ingredients || [])
+      .map((ing) => ({
+        name: ing.name,
+        unit: ing.unit,
+        qty: typed.has(ing.id) ? typed.get(ing.id) : Math.max(0, Number(ing.stock) || 0)
+      }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
+  }
+  if (!items.length) {
+    if (pdfRows) { cm(); exportOpnamePDF(pdfRows); return; }
+    toast('Tidak ada perubahan stok');
+    return;
+  }
   const recLossExp = Boolean(document.getElementById('boLossExp')?.checked);
   if (!Array.isArray(state.ingredientStockLogs)) state.ingredientStockLogs = [];
   const now = Date.now();
@@ -6189,6 +6301,7 @@ async function submitBulkOpname(e) {
   cm();
   render();
   toast(`${items.length} bahan diperbarui`);
+  if (pdfRows) exportOpnamePDF(pdfRows);
 }
 
 function editRecipeModal(menuId, selectedVariantId = '') {
@@ -7363,12 +7476,10 @@ function renderKelola() {
       const low = Number(ing.stock || 0) <= Number(ing.minStock || 0);
       return `
         <tr>
-          <td>
+          <td colspan="2" style="padding:9px 4px">
             <strong>${esc(ing.name)}</strong> ${low ? '<span class="bad">(Stok Menipis)</span>' : ''}
             <div class="mut">Stok: <b>${Number(ing.stock || 0)} ${esc(ing.unit)}</b> (Min: ${Number(ing.minStock || 0)}) • Modal: <b>${rp(ing.costPerUnit)}/${esc(ing.unit)}</b></div>
-          </td>
-          <td class="n">
-            <div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap">
+            <div class="ing-act">
               <button type="button" class="btn s" onclick="restockIngredientModal('${esc(ing.id)}')">+ Restock</button>
               <button type="button" class="btn g s" onclick="adjustIngredientStockModal('${esc(ing.id)}')">Sesuaikan</button>
               <button type="button" class="btn d s" onclick="deleteIngredientItem('${esc(ing.id)}')">Hapus</button>
@@ -7432,16 +7543,18 @@ function renderKelola() {
       </div>
 
       <div class="card">
-        <button type="button" class="btn s" onclick="checkCloudSync()">Cek Sinkron Cloud</button>
-        <button type="button" class="btn s" onclick="openOptionRecipeModal()">Atur Resep per Opsi (Dingin, Tanpa Gula, dll.)</button>
-        <button type="button" class="btn s" onclick="bulkOpnameModal()">Opname Massal Stok</button>
+        <div class="tools-row">
+          <button type="button" class="btn s" onclick="bulkOpnameModal()">Opname Massal</button>
+          <button type="button" class="btn g s" onclick="openOptionRecipeModal()">Resep per Opsi</button>
+          <button type="button" class="btn g s" onclick="checkCloudSync()">Cek Sinkron</button>
+        </div>
       </div>
 
       <div class="card tw">
         <h2 style="margin-top:0">Stok & Harga Bahan Baku (${(state.ingredients || []).length})</h2>
         <table>
           <thead>
-            <tr><th>Bahan Baku</th><th class="n">Aksi</th></tr>
+            <tr><th colspan="2">Bahan Baku</th></tr>
           </thead>
           <tbody>
             ${ingRows || '<tr><td colspan="2" class="mut">Belum ada bahan baku.</td></tr>'}
