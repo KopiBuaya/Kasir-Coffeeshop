@@ -897,7 +897,7 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #f5f5f5;
+      --bg: #ffffff;
       --sf: #ffffff;
       --tx: #222222;
       --mut: #777777;
@@ -905,7 +905,7 @@ function ensureKasirStyles() {
       --pri: #d84a3a;
       --pri-2: #bf3d2f;
       --pri-soft: #fdece9;
-      --pri-tx: #d84a3a;
+      --pri-tx: #222222;
       --on-pri: #ffffff;
       --ok: #0e7490;
       --bad: #b91c1c;
@@ -6082,14 +6082,45 @@ async function submitIngredientStockAdjustment(e, ingId) {
   toast(`Stok ${ing.name} disesuaikan menjadi ${nextStock} ${ing.unit}`);
 }
 
+const BO_AREAS = { bar: 'Meja Bar', dapur: 'Dapur' };
+let boArea = {};
+let boTab = 'all';
+
+function inferIngredientAreas() {
+  const barRe = /black|white|matcha|\bte[ah]\b|choco|coklat|cokelat|smoothie|kopi|coffee|minuman|susu/i;
+  const dapurRe = /kenyang|camilan|paket|makan|snack|roti|nasi|mie|goreng/i;
+  const seen = {};
+  for (const m of (state.menu || [])) {
+    const cat = String(m.cat || '');
+    const a = barRe.test(cat) ? 'bar' : (dapurRe.test(cat) ? 'dapur' : '');
+    if (!a) continue;
+    let rec = [];
+    try { rec = getRecipeForMenu(m.id) || []; } catch (e) { rec = []; }
+    for (const r of rec) {
+      if (!r || !r.ingredientId) continue;
+      (seen[r.ingredientId] = seen[r.ingredientId] || new Set()).add(a);
+    }
+  }
+  const out = {};
+  for (const id of Object.keys(seen)) {
+    if (seen[id].size === 1) out[id] = Array.from(seen[id])[0];
+  }
+  return out;
+}
+
 function bulkOpnameModal() {
   const list = (state.ingredients || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
   if (!list.length) { toast('Belum ada bahan baku'); return; }
+  const guess = inferIngredientAreas();
+  boArea = {};
+  list.forEach((ing) => { boArea[ing.id] = ing.area === 'bar' || ing.area === 'dapur' ? ing.area : (guess[ing.id] || ''); });
+  boTab = 'all';
   const rows = list.map((ing) => `
-    <div class="bo-row" data-name="${esc(String(ing.name).toLowerCase())}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--ln)">
+    <div class="bo-row" data-id="${esc(ing.id)}" data-name="${esc(String(ing.name).toLowerCase())}" data-area="${esc(boArea[ing.id])}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--ln)">
       <div style="min-width:0;flex:1">
         <strong>${esc(ing.name)}</strong>
         <div class="mut">Sistem: <b>${Number(ing.stock || 0)} ${esc(ing.unit)}</b> <span class="bo-diff"></span></div>
+        <button type="button" class="btn g s bo-area" onclick="toggleBoArea('${esc(ing.id)}')" style="min-height:28px;padding:3px 10px;font-size:12px;margin-top:3px"></button>
       </div>
       <input class="bo-in" type="number" inputmode="decimal" min="0" step="any" placeholder="Stok fisik" data-id="${esc(ing.id)}" oninput="updateBulkOpname()" style="width:110px;flex:0 0 110px">
     </div>
@@ -6099,15 +6130,17 @@ function bulkOpnameModal() {
       <h2 style="margin:0">Opname Massal Stok Bahan</h2>
       <button type="button" class="btn g s" onclick="cm()">Tutup</button>
     </div>
-    <div class="mut" style="margin-bottom:8px">Isi stok fisik hanya untuk bahan yang ingin diubah. Kolom kosong dibiarkan seperti semula.</div>
+    <div class="mut" style="margin-bottom:8px">Isi stok fisik hanya untuk bahan yang ingin diubah. Kolom kosong dibiarkan seperti semula. Tombol kecil di bawah nama bahan menentukan bahan itu milik Meja Bar atau Dapur (ketuk untuk mengganti).</div>
+    <div id="boTabs" class="chips" style="padding:0 0 6px"></div>
     <input id="boSearch" type="search" placeholder="Cari bahan..." oninput="filterBulkOpname()" style="margin-bottom:6px">
     <form onsubmit="submitBulkOpname(event)">
-      <div id="boList" style="max-height:52vh;overflow-y:auto">${rows}</div>
+      <div id="boList" style="max-height:48vh;overflow-y:auto">${rows}</div>
       <label class="row" style="margin-top:10px;cursor:pointer">
         <input id="boLossExp" type="checkbox" style="width:auto;margin:0">
         <span>Catat nilai stok yang berkurang ke Kas Keluar (Operasional Lainnya)</span>
       </label>
       <div id="boSummary" class="card" style="padding:10px;margin-top:10px;background:rgba(127,127,127,0.08)">Belum ada perubahan.</div>
+      <div id="boPdfNote" class="mut" style="margin-top:6px"></div>
       <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn g s" onclick="cm()">Batal</button>
         <button type="button" class="btn g s" onclick="submitBulkOpname(null, true)">Simpan & PDF</button>
@@ -6115,12 +6148,54 @@ function bulkOpnameModal() {
       </div>
     </form>
   `);
+  refreshBoAreaUI();
+}
+
+function refreshBoAreaUI() {
+  const cnt = { all: 0, bar: 0, dapur: 0, none: 0 };
+  document.querySelectorAll('#boList .bo-row').forEach((r) => {
+    const a = boArea[r.dataset.id] || '';
+    r.dataset.area = a;
+    cnt.all++;
+    cnt[a || 'none']++;
+    const b = r.querySelector('.bo-area');
+    if (b) {
+      b.textContent = a ? BO_AREAS[a] : 'Atur: Bar / Dapur';
+      b.classList.toggle('on', Boolean(a));
+      b.classList.toggle('g', !a);
+    }
+  });
+  const tabs = document.getElementById('boTabs');
+  if (tabs) {
+    const defs = [['all', 'Semua'], ['bar', 'Meja Bar'], ['dapur', 'Dapur'], ['none', 'Belum diatur']];
+    tabs.innerHTML = defs.map(([k, lbl]) => `<button type="button" class="btn s ${boTab === k ? 'on' : 'g'}" onclick="setBoTab('${k}')">${lbl} (${cnt[k]})</button>`).join('');
+  }
+  const note = document.getElementById('boPdfNote');
+  if (note) {
+    note.textContent = boTab === 'bar' ? 'PDF hanya memuat bahan Meja Bar.'
+      : boTab === 'dapur' ? 'PDF hanya memuat bahan Dapur.'
+      : 'PDF memuat semua bahan, dipisah per bagian (Meja Bar, Dapur) pada halaman berbeda.';
+  }
+  filterBulkOpname();
+}
+
+function setBoTab(k) {
+  boTab = k;
+  refreshBoAreaUI();
+}
+
+function toggleBoArea(id) {
+  boArea[id] = boArea[id] === 'bar' ? 'dapur' : 'bar';
+  refreshBoAreaUI();
 }
 
 function filterBulkOpname() {
   const q = String(document.getElementById('boSearch')?.value || '').trim().toLowerCase();
   document.querySelectorAll('#boList .bo-row').forEach((r) => {
-    r.style.display = !q || (r.dataset.name || '').includes(q) ? 'flex' : 'none';
+    const a = r.dataset.area || '';
+    const tabOk = boTab === 'all' || (boTab === 'none' ? !a : a === boTab);
+    const qOk = !q || (r.dataset.name || '').includes(q);
+    r.style.display = tabOk && qOk ? 'flex' : 'none';
   });
 }
 
@@ -6194,44 +6269,55 @@ function exportOpnamePDF(rows) {
     y += rowH;
   };
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text('LAPORAN STOK OPNAME', mx, y);
-  y += 6;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.text(String(st.name || "D'PAWIRO"), mx, y);
-  y += 5;
-  doc.setFontSize(9);
-  doc.setTextColor(80, 80, 80);
-  doc.text(`${tgl}, ${jam}`, mx, y);
-  doc.setTextColor(0, 0, 0);
-  y += 6;
-  header();
+  const groups = [
+    ['bar', 'MEJA BAR'],
+    ['dapur', 'DAPUR'],
+    ['', 'BELUM DIKELOMPOKKAN']
+  ].map(([k, label]) => ({ label, rows: rows.filter((r) => (r.area || '') === k) })).filter((g) => g.rows.length);
 
-  rows.forEach((r, i) => {
-    if (y + rowH > pageH - 14) {
-      doc.addPage();
-      y = 16;
-      header();
-    }
-    if (i % 2 === 1) {
-      doc.setFillColor(248, 248, 248);
-      doc.rect(mx, y, tw, rowH, 'F');
-    }
-    doc.setDrawColor(200, 200, 200);
-    doc.setLineWidth(0.15);
-    doc.line(mx, y + rowH, mx + tw, y + rowH);
-    doc.line(mx, y, mx, y + rowH);
-    doc.line(mx + tw, y, mx + tw, y + rowH);
-    doc.line(mx + c1, y, mx + c1, y + rowH);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
+  groups.forEach((g, gi) => {
+    if (gi > 0) { doc.addPage(); }
+    y = 16;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
-    const nm = doc.splitTextToSize(String(r.name), c1 - 5)[0] || '';
-    doc.text(nm, mx + 2.5, y + 4.8);
-    doc.text(`${fmt(r.qty)} ${r.unit}`, mx + tw - 2.5, y + 4.8, { align: 'right' });
-    y += rowH;
+    doc.text(`LAPORAN STOK OPNAME - ${g.label}`, mx, y);
+    y += 6;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(String(st.name || "D'PAWIRO"), mx, y);
+    y += 5;
+    doc.setFontSize(9);
+    doc.setTextColor(80, 80, 80);
+    doc.text(`${tgl}, ${jam}`, mx, y);
+    doc.setTextColor(0, 0, 0);
+    y += 6;
+    header();
+
+    g.rows.forEach((r, i) => {
+      if (y + rowH > pageH - 14) {
+        doc.addPage();
+        y = 16;
+        header();
+      }
+      if (i % 2 === 1) {
+        doc.setFillColor(248, 248, 248);
+        doc.rect(mx, y, tw, rowH, 'F');
+      }
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.15);
+      doc.line(mx, y + rowH, mx + tw, y + rowH);
+      doc.line(mx, y, mx, y + rowH);
+      doc.line(mx + tw, y, mx + tw, y + rowH);
+      doc.line(mx + c1, y, mx + c1, y + rowH);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(0, 0, 0);
+      const nm = doc.splitTextToSize(String(r.name), c1 - 5)[0] || '';
+      doc.text(nm, mx + 2.5, y + 4.8);
+      doc.text(`${fmt(r.qty)} ${r.unit}`, mx + tw - 2.5, y + 4.8, { align: 'right' });
+      y += rowH;
+    });
   });
 
   const pages = doc.getNumberOfPages();
@@ -6241,26 +6327,40 @@ function exportOpnamePDF(rows) {
     doc.setTextColor(120, 120, 120);
     doc.text(`Halaman ${p} / ${pages}`, pageW / 2, pageH - 8, { align: 'center' });
   }
-  doc.save(`stok-opname-${now.toISOString().slice(0, 10)}.pdf`);
+  const scope = groups.length === 1 && groups[0].label === 'MEJA BAR' ? '-bar' : (groups.length === 1 && groups[0].label === 'DAPUR' ? '-dapur' : '');
+  doc.save(`stok-opname${scope}-${now.toISOString().slice(0, 10)}.pdf`);
 }
 
 async function submitBulkOpname(e, withPdf) {
   if (e && e.preventDefault) e.preventDefault();
   const all = collectBulkOpname();
   const items = all.filter((it) => Math.abs(it.delta) >= 0.0001);
+
+  let areaChanged = false;
+  for (const ing of (state.ingredients || [])) {
+    const a = boArea[ing.id] || '';
+    if ((ing.area || '') !== a && a) { ing.area = a; areaChanged = true; }
+  }
+
   let pdfRows = null;
   if (withPdf) {
     const typed = new Map(all.map((it) => [it.ing.id, it.next]));
     pdfRows = (state.ingredients || [])
+      .filter((ing) => boTab === 'all' || (boTab === 'none' ? !(boArea[ing.id] || '') : (boArea[ing.id] || '') === boTab))
       .map((ing) => ({
         name: ing.name,
         unit: ing.unit,
+        area: boArea[ing.id] || '',
         qty: typed.has(ing.id) ? typed.get(ing.id) : Math.max(0, Number(ing.stock) || 0)
       }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
+    if (!pdfRows.length) { toast('Tidak ada bahan di bagian ini'); return; }
   }
+
   if (!items.length) {
-    if (pdfRows) { cm(); exportOpnamePDF(pdfRows); return; }
+    if (areaChanged) { saveLocalState(); await syncToFirestore(); }
+    if (pdfRows) { cm(); render(); exportOpnamePDF(pdfRows); return; }
+    if (areaChanged) { cm(); render(); toast('Pengelompokan Bar / Dapur disimpan'); return; }
     toast('Tidak ada perubahan stok');
     return;
   }
