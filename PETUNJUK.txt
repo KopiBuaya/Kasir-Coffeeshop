@@ -1,0 +1,37 @@
+SET PEMESANAN WA - D'PAWIRO
+
+ISI SET
+  index.html                         (versi baru, hanya angka ?v= dinaikkan)
+  app_update-v2_7_4-pdf-table.js     (kasir + fungsi kirim menu publik)
+  pesan.html                         (halaman pelanggan)
+  sw.js                              (cache baru v3_0_5)
+  manifest.json                      (warna tema koral)
+
+LANGKAH
+1. Buka pesan.html dengan Notepad/editor, cari bagian CONFIG di atas dan isi:
+     WA_NUMBER : nomor WA toko, awali 62 (cadangan, bila nomor toko di kasir kosong)
+     FIREBASE  : {apiKey:'...', projectId:'...'}
+   Nilainya ada di Firebase Console > Project settings > Your apps > Web app.
+2. Upload semua file di set ini ke hosting, menimpa file lama (satu folder dengan manifest.json,
+   bluetooth-printer-dpawiro.js, dan sw.js yang sudah ada).
+3. Firebase Console > Firestore Database > Rules. TAMBAHKAN blok ini di dalam
+   "match /databases/{database}/documents { ... }" (jangan hapus aturan lama), lalu Publish:
+
+     match /dpawiro_public/{doc} {
+       allow read: if true;
+       allow write: if request.auth != null;
+     }
+
+4. Buka kasir, masuk akun, ubah/simpan satu menu apa saja. Cek di Firestore > Data:
+   harus muncul koleksi dpawiro_public dengan dokumen menu.
+5. Buka alamat-anda/pesan.html di HP, tekan "Kode QR", cetak QR-nya.
+
+CATATAN
+- Nomor WA tujuan diambil dari kolom Telepon di pengaturan Toko kasir; WA_NUMBER hanya cadangan.
+- Jika setelah upload kasir masih tampil versi lama, muat ulang paksa atau naikkan nama cache di sw.js.
+
+PENGATURAN TAMPILAN (di bagian CONFIG pada pesan.html)
+- ORDER : urutan tombol kategori di halaman pesan. Kategori yang tidak tercantum
+          ditaruh sebelum "Lainnya". Urutan di aplikasi kasir TIDAK berubah.
+- HIDE  : kategori yang disembunyikan dari halaman pesan, mis. ['Handcraft','Roasted Bean'].
+- Halaman juga punya kolom "Cari menu" di atas daftar kategori.
