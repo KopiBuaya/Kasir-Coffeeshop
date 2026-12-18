@@ -897,31 +897,31 @@ function ensureKasirStyles() {
   st.id = 'dpawiro-ui-style';
   st.textContent = `
     :root {
-      --bg: #f5f8f4;
+      --bg: #f5f5f5;
       --sf: #ffffff;
-      --tx: #14281f;
-      --mut: #566b5f;
-      --ln: #dbe5dc;
-      --pri: #2f6b4f;
-      --pri-2: #25563f;
-      --pri-soft: #e4efe8;
-      --pri-tx: #2f6b4f;
+      --tx: #222222;
+      --mut: #777777;
+      --ln: #e8e8e8;
+      --pri: #d84a3a;
+      --pri-2: #bf3d2f;
+      --pri-soft: #fdece9;
+      --pri-tx: #d84a3a;
       --on-pri: #ffffff;
       --ok: #0e7490;
       --bad: #b91c1c;
       --warn: #b45309;
     }
     html[data-theme="dark"] {
-      --bg: #0f1a14;
-      --sf: #17261d;
-      --tx: #e8f1ea;
-      --mut: #a6bcad;
-      --ln: #2a3f31;
-      --pri: #7cc09c;
-      --pri-2: #69b08b;
-      --pri-soft: #1f3328;
-      --pri-tx: #9bd3b3;
-      --on-pri: #0b1f14;
+      --bg: #1a1514;
+      --sf: #261e1d;
+      --tx: #f3eae8;
+      --mut: #c2b0ac;
+      --ln: #3d2f2d;
+      --pri: #f08a7a;
+      --pri-2: #e47464;
+      --pri-soft: #3a2623;
+      --pri-tx: #f7a698;
+      --on-pri: #2b0f0b;
       --ok: #67e8f9;
       --bad: #fca5a5;
       --warn: #fcd34d;
@@ -1038,7 +1038,9 @@ function ensureKasirStyles() {
       cursor: pointer;
       color: var(--tx);
     }
-    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(47, 107, 79, 0.18); }
+    .pr { border-color: transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07); }
+    html[data-theme="dark"] .pr { border-color: var(--ln); box-shadow: none; }
+    .pr:hover { border-color: var(--pri); box-shadow: 0 4px 12px rgba(216, 74, 58, 0.20); }
     .var-box {
       margin-top: 12px;
       padding: 12px;
@@ -1417,6 +1419,25 @@ async function pullFromFirestore(silent = false) {
   return false;
 }
 
+/* ---- Menu publik untuk halaman pesan.html (menu, diskon, stok; tanpa modal/laporan/pelanggan) ---- */
+async function publishPublicMenu() {
+  if (!FB.db) return;
+  const payload = {
+    store: { name: state.store.name, address: state.store.address, phone: state.store.phone,
+             taxPct: state.store.taxPct, servicePct: state.store.servicePct },
+    menu: (state.menu || []).map((m) => ({
+      id: m.id, name: m.name, cat: m.cat, price: m.price, stock: m.stock, active: m.active,
+      variants: (m.variants || []).map((v) => ({ id: v.id, name: v.name, priceDelta: v.priceDelta }))
+    })),
+    menuDiscounts: state.menuDiscounts || {},
+    categoryDiscounts: state.categoryDiscounts || {},
+    globalDiscount: state.globalDiscount || {}
+  };
+  await FB.db.collection('dpawiro_public').doc('menu').set({
+    json: JSON.stringify(payload), updatedAt: new Date().toISOString()
+  });
+}
+
 async function syncToFirestore(silent = true) {
   if (!FB.db || !state.user) {
     if (!silent) toast('Belum terhubung ke Firebase / belum masuk akun');
@@ -1453,6 +1474,7 @@ async function syncToFirestore(silent = true) {
     }, { merge: true });
     state.lastSyncAt = nowIso;
     saveLocalState();
+    publishPublicMenu().catch((e) => console.warn('Menu publik gagal:', e));
     if (!silent) toast(`Data outlet "${getActiveOutlet()?.name || ''}" terkirim ke server`);
     return true;
   } catch (err) {
@@ -1689,12 +1711,53 @@ function setTab(t) {
   render();
 }
 
+const CAT_ORDER_RULES = [
+  /black/, /white/, /matcha/, /\bte[ah]\b/, /choco|coklat|cokelat/, /smoothie/,
+  /kenyang/, /camilan/, /^extra$/, /roast/, /paket/, /handcra/
+];
+
+function renameMenuCategory(from, to) {
+  let changed = false;
+  const lc = (x) => String(x || '').trim().toLowerCase();
+  if (Array.isArray(state.categories)) {
+    const next = [];
+    for (const c of state.categories) {
+      const v = lc(c) === lc(from) ? to : c;
+      if (v !== c) changed = true;
+      if (!next.some((x) => lc(x) === lc(v))) next.push(v);
+    }
+    state.categories = next;
+  }
+  for (const m of (state.menu || [])) {
+    if (lc(m.cat) === lc(from)) { m.cat = to; changed = true; }
+  }
+  const cd = state.categoryDiscounts;
+  if (cd && typeof cd === 'object') {
+    for (const k of Object.keys(cd)) {
+      if (lc(k) === lc(from) && !(to in cd)) { cd[to] = cd[k]; delete cd[k]; changed = true; }
+    }
+  }
+  return changed;
+}
+
 function getAllCategories() {
+  if (renameMenuCategory('Lainnya', 'Extra')) {
+    try { saveLocalState(); } catch (e) { /* abaikan */ }
+  }
   const set = new Set(state.categories || []);
   for (const m of state.menu) {
     if (m.cat) set.add(m.cat);
   }
-  return Array.from(set);
+  return sortCategories(Array.from(set));
+}
+
+function sortCategories(list) {
+  const rank = (c) => {
+    const n = String(c || '').trim().toLowerCase();
+    const i = CAT_ORDER_RULES.findIndex((r) => r.test(n));
+    return i === -1 ? 50 : i;
+  };
+  return list.slice().sort((x, y) => rank(x) - rank(y) || String(x).localeCompare(String(y), 'id'));
 }
 
 /* --- PELANGGAN & 4 JENIS DISKON --- */
@@ -6007,6 +6070,127 @@ async function submitIngredientStockAdjustment(e, ingId) {
   toast(`Stok ${ing.name} disesuaikan menjadi ${nextStock} ${ing.unit}`);
 }
 
+function bulkOpnameModal() {
+  const list = (state.ingredients || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
+  if (!list.length) { toast('Belum ada bahan baku'); return; }
+  const rows = list.map((ing) => `
+    <div class="bo-row" data-name="${esc(String(ing.name).toLowerCase())}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--ln)">
+      <div style="min-width:0;flex:1">
+        <strong>${esc(ing.name)}</strong>
+        <div class="mut">Sistem: <b>${Number(ing.stock || 0)} ${esc(ing.unit)}</b> <span class="bo-diff"></span></div>
+      </div>
+      <input class="bo-in" type="number" inputmode="decimal" min="0" step="any" placeholder="Stok fisik" data-id="${esc(ing.id)}" oninput="updateBulkOpname()" style="width:110px;flex:0 0 110px">
+    </div>
+  `).join('');
+  openModal(`
+    <div class="row sp" style="margin-bottom:8px">
+      <h2 style="margin:0">Opname Massal Stok Bahan</h2>
+      <button type="button" class="btn g s" onclick="cm()">Tutup</button>
+    </div>
+    <div class="mut" style="margin-bottom:8px">Isi stok fisik hanya untuk bahan yang ingin diubah. Kolom kosong dibiarkan seperti semula.</div>
+    <input id="boSearch" type="search" placeholder="Cari bahan..." oninput="filterBulkOpname()" style="margin-bottom:6px">
+    <form onsubmit="submitBulkOpname(event)">
+      <div id="boList" style="max-height:52vh;overflow-y:auto">${rows}</div>
+      <label class="row" style="margin-top:10px;cursor:pointer">
+        <input id="boLossExp" type="checkbox" style="width:auto;margin:0">
+        <span>Catat nilai stok yang berkurang ke Kas Keluar (Operasional Lainnya)</span>
+      </label>
+      <div id="boSummary" class="card" style="padding:10px;margin-top:10px;background:rgba(127,127,127,0.08)">Belum ada perubahan.</div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px">
+        <button type="button" class="btn g s" onclick="cm()">Batal</button>
+        <button type="submit" class="btn s">Simpan Semua</button>
+      </div>
+    </form>
+  `);
+}
+
+function filterBulkOpname() {
+  const q = String(document.getElementById('boSearch')?.value || '').trim().toLowerCase();
+  document.querySelectorAll('#boList .bo-row').forEach((r) => {
+    r.style.display = !q || (r.dataset.name || '').includes(q) ? 'flex' : 'none';
+  });
+}
+
+function collectBulkOpname() {
+  const out = [];
+  document.querySelectorAll('#boList .bo-in').forEach((inp) => {
+    if (String(inp.value).trim() === '') return;
+    const ing = (state.ingredients || []).find((x) => x.id === inp.dataset.id);
+    const val = Number(inp.value);
+    if (!ing || Number.isNaN(val) || val < 0) return;
+    const cur = Math.max(0, Number(ing.stock) || 0);
+    const next = Number(val.toFixed(3));
+    const delta = Number((next - cur).toFixed(3));
+    out.push({ ing, inp, cur, next, delta });
+  });
+  return out;
+}
+
+function updateBulkOpname() {
+  const items = collectBulkOpname();
+  document.querySelectorAll('#boList .bo-row').forEach((r) => {
+    const sp = r.querySelector('.bo-diff');
+    if (sp) sp.textContent = '';
+  });
+  let changed = 0, lost = 0;
+  for (const it of items) {
+    const sp = it.inp.closest('.bo-row')?.querySelector('.bo-diff');
+    if (Math.abs(it.delta) < 0.0001) { if (sp) sp.textContent = '(sama)'; continue; }
+    changed++;
+    if (sp) sp.innerHTML = `→ <b class="${it.delta < 0 ? 'bad' : 'ok'}">${it.next} (${it.delta > 0 ? '+' : ''}${it.delta})</b>`;
+    if (it.delta < 0) lost += Math.round(Math.abs(it.delta) * (Number(it.ing.costPerUnit) || 0));
+  }
+  const box = document.getElementById('boSummary');
+  if (box) {
+    box.innerHTML = changed
+      ? `<div class="row sp"><span>Bahan yang berubah</span><strong>${changed}</strong></div>${lost > 0 ? `<div class="row sp mut" style="margin-top:4px"><span>Estimasi nilai stok berkurang</span><strong class="bad">${rp(lost)}</strong></div>` : ''}`
+      : 'Belum ada perubahan.';
+  }
+}
+
+async function submitBulkOpname(e) {
+  e.preventDefault();
+  const items = collectBulkOpname().filter((it) => Math.abs(it.delta) >= 0.0001);
+  if (!items.length) { toast('Tidak ada perubahan stok'); return; }
+  const recLossExp = Boolean(document.getElementById('boLossExp')?.checked);
+  if (!Array.isArray(state.ingredientStockLogs)) state.ingredientStockLogs = [];
+  const now = Date.now();
+  let totalLost = 0;
+  items.forEach((it, i) => {
+    const unitCost = Math.max(0, Number(it.ing.costPerUnit) || 0);
+    const lostValue = it.delta < 0 ? Math.round(Math.abs(it.delta) * unitCost) : 0;
+    totalLost += lostValue;
+    it.ing.stock = it.next;
+    state.ingredientStockLogs.unshift({
+      id: 'ADJ-' + String(now + i).slice(-6),
+      time: new Date().toISOString(),
+      ingredientId: it.ing.id,
+      ingredientName: it.ing.name,
+      unit: it.ing.unit,
+      oldStock: it.cur,
+      delta: it.delta,
+      newStock: it.next,
+      reason: it.delta < 0 ? 'Opname Massal (Kurang)' : 'Opname Massal (Lebih)',
+      lostValue
+    });
+  });
+  if (recLossExp && totalLost > 0) {
+    state.expenses.unshift({
+      id: 'EXP-' + String(now).slice(-6),
+      time: new Date().toISOString(),
+      category: 'Operasional Lainnya',
+      method: 'Tunai',
+      title: `Selisih opname massal (${items.filter((x) => x.delta < 0).length} bahan)`,
+      amount: totalLost
+    });
+  }
+  saveLocalState();
+  await syncToFirestore();
+  cm();
+  render();
+  toast(`${items.length} bahan diperbarui`);
+}
+
 function editRecipeModal(menuId, selectedVariantId = '') {
   const m = state.menu.find((x) => x.id === menuId);
   if (!m) return;
@@ -7250,6 +7434,7 @@ function renderKelola() {
       <div class="card">
         <button type="button" class="btn s" onclick="checkCloudSync()">Cek Sinkron Cloud</button>
         <button type="button" class="btn s" onclick="openOptionRecipeModal()">Atur Resep per Opsi (Dingin, Tanpa Gula, dll.)</button>
+        <button type="button" class="btn s" onclick="bulkOpnameModal()">Opname Massal Stok</button>
       </div>
 
       <div class="card tw">
