@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d84a3a">
-<title>Pesan Antar D'PAWIRO</title>
+<link rel="manifest" href="manifest-pesan.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="D'PAWIRO">
+<title>Pesan D'PAWIRO</title>
 <style>
 /* Tema sama dengan aplikasi kasir */
 :root{--bg:#ffffff;--sf:#fff;--tx:#222222;--mut:#777777;--ln:#e8e8e8;--pri:#d84a3a;--pri-2:#bf3d2f;--pri-soft:#fdece9;--on-pri:#fff;--bad:#b91c1c;--warn:#b45309}
@@ -36,8 +42,11 @@ h2{font-size:15px;font-weight:800;margin:20px 0 8px;scroll-margin-top:135px}
 .pr{margin-top:2px;font-weight:800;color:var(--tx)}
 .pr s{color:var(--mut);font-weight:500;font-size:13px;margin-right:6px}
 .tag{margin-left:6px;background:var(--pri-soft);color:var(--warn);border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:800}
-.vs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.vs .btn{padding:3px 10px;font-size:12.5px;border-radius:7px}
+.vn{margin-top:4px;font-size:12.5px;color:var(--mut)}
+.vn b{color:var(--tx)}
+.vopt{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 14px;margin-bottom:8px;border:1.5px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--tx);font-weight:700;font-size:15px;text-align:left}
+.vopt.on{border-color:var(--pri);background:var(--pri-soft)}
+.vq{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
 .act{flex:none}
 .step{display:inline-flex;align-items:center;background:var(--pri-soft);border-radius:8px}
 .step button{width:34px;height:34px;border:0;background:none;font-size:19px;font-weight:800;color:var(--tx)}
@@ -106,11 +115,19 @@ textarea{min-height:68px;resize:vertical}
   <button class="btn g" id="cp" type="button" style="width:100%">Salin tautan</button>
 </div></div>
 
+<div class="ov" id="ov3"><div class="sheet">
+  <h3><span id="vsn"></span> <button type="button" class="btn g" data-close aria-label="Tutup">✕</button></h3>
+  <div class="mut" style="margin-bottom:8px">Pilih varian</div>
+  <div id="vsl"></div>
+  <div class="vq"><span style="font-weight:700">Jumlah</span><div class="step"><button type="button" data-vq="-1" aria-label="Kurangi">−</button><b id="vsq">1</b><button type="button" data-vq="1" aria-label="Tambah">+</button></div></div>
+  <button type="button" class="btn" id="vsadd" style="width:100%;padding:14px;font-size:16px;border-radius:12px">Tambah ke pesanan</button>
+</div></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const CONFIG={
-  WA_NUMBER:'628990860666',   // nomor WA toko (62…), dipakai bila nomor toko di kasir kosong
-  FIREBASE:{apiKey:'AIzaSyBtTO9tsUr5r5UXBH7BzLN6Q4_P2a7nhDk', projectId:'kasir-coffeeshop'} ,              // {apiKey:'AIzaSyBtTO9tsUr5r5UXBH7BzLN6Q4_P2a7nhDk', projectId:'kasir-coffeeshop'} → menu, diskon & stok otomatis dari kasir
+  WA_NUMBER:'6281234567890',   // nomor WA toko (62…), dipakai bila nomor toko di kasir kosong
+  FIREBASE:null,               // {apiKey:'…', projectId:'…'} → menu, diskon & stok otomatis dari kasir
   ORDER:['Black Coffee','White Coffee','Matcha','Tea','Chocolatte','Chocolate','Smoothies','Kenyang','Camilan','Extra','Lainnya','Roast Bean','Roasted Bean','Paket','Handcraft'], // urutan tombol kategori (hanya di halaman ini)
   HIDE:[]                      // kategori yang disembunyikan dari halaman ini, mis. ['Handcraft','Roasted Bean']
 };
@@ -168,12 +185,32 @@ function paint(){
   totals();if($('#ov1').classList.contains('on'))lines();
 }
 function row(m){
-  const v=curVar(m),base=unit(m,v),now=shown(m,v),off=left(m)<=0,q=cart.filter(c=>c.id===m.id&&c.vid===(v&&v.id)).reduce((s,c)=>s+c.qty,0);
+  const V=vars(m),hasV=V.length>0,off=left(m)<=0;
+  const v0=hasV?V.reduce((a,x)=>shown(m,x)<shown(m,a)?x:a,V[0]):null,base=unit(m,v0),now=shown(m,v0);
+  const q=hasV?qtyOf(m.id):cart.filter(c=>c.id===m.id).reduce((s,c)=>s+c.qty,0);
   const d=[D.menuDiscounts[m.id],D.categoryDiscounts[cg(m)]].find(x=>cut(1e6,x));
+  const from=hasV&&V.some(x=>Number(x.priceDelta)||0)?'mulai ':'';
+  const act=off?'<button class="btn" disabled>Habis</button>'
+    :hasV?`<button class="btn" type="button" data-open="${esc(m.id)}">Tambah</button>`
+    :q?`<div class="step"><button type="button" data-dec="${esc(m.id)}" aria-label="Kurangi">−</button><b>${q}</b><button type="button" data-inc="${esc(m.id)}" aria-label="Tambah">+</button></div>`
+    :`<button class="btn" type="button" data-inc="${esc(m.id)}">Tambah</button>`;
   return`<div class="card${off?' off':''}"><div><div class="nm">${esc(m.name)}${d?`<span class="tag">-${dl(d)}</span>`:''}</div>
-  <div class="pr">${now<base?`<s>${rp(base)}</s>`:''}${rp(now)}</div>
-  ${vars(m).length?`<div class="vs">${vars(m).map(x=>`<button type="button" class="btn g${x.id===(v&&v.id)?' on':''}" data-pv="${esc(m.id)}" data-v="${esc(x.id)}">${esc(x.name)}${x.priceDelta?' +'+rp(x.priceDelta):''}</button>`).join('')}</div>`:''}</div>
-  <div class="act">${off?'<button class="btn" disabled>Habis</button>':q?`<div class="step"><button type="button" data-dec="${esc(m.id)}" aria-label="Kurangi">−</button><b>${q}</b><button type="button" data-inc="${esc(m.id)}" aria-label="Tambah">+</button></div>`:`<button class="btn" type="button" data-inc="${esc(m.id)}">Tambah</button>`}</div></div>`;
+  <div class="pr">${now<base?`<s>${rp(base)}</s>`:''}${from}${rp(now)}</div>
+  ${hasV?`<div class="vn">${V.length} varian${q?` · <b>${q}</b> di pesanan`:''}</div>`:''}</div>
+  <div class="act">${act}</div></div>`;
+}
+let vs={id:'',vid:'',qty:1};
+function varMax(m){return Math.max(1,Math.min(99,left(m)-qtyOf(m.id)));}
+function renderVar(){
+  const m=D.menu.find(x=>x.id===vs.id);if(!m)return;const V=vars(m),v=V.find(x=>x.id===vs.vid)||V[0];
+  $('#vsn').textContent=m.name;
+  $('#vsl').innerHTML=V.map(x=>`<button type="button" class="vopt${x.id===v.id?' on':''}" data-vsel="${esc(x.id)}"><span>${esc(x.name)}</span><span>${rp(shown(m,x))}</span></button>`).join('');
+  $('#vsq').textContent=vs.qty;
+  $('#vsadd').textContent='Tambah ke pesanan · '+rp(shown(m,v)*vs.qty);
+}
+function openVar(id){
+  const m=D.menu.find(x=>x.id===id);if(!m||!vars(m).length)return;
+  const v=curVar(m);vs={id,vid:v?v.id:'',qty:1};renderVar();open_('#ov3');
 }
 function change(id,d,vid){
   const m=D.menu.find(x=>x.id===id);if(!m)return;const v=vid===undefined?curVar(m):vars(m).find(x=>x.id===vid),k=v?v.id:undefined;
@@ -214,6 +251,10 @@ const fmtDt=v=>{const d=new Date(v);return isNaN(d)?v:d.toLocaleString('id-ID',{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,.ov');if(!b)return;const d=b.dataset;
   if(d.c){cat=d.c;$('#q').value='';paint();scrollTo({top:Math.min(scrollY,$('#top').offsetHeight)});}
+  else if(d.open){openVar(d.open);}
+  else if(d.vsel){vs.vid=d.vsel;renderVar();}
+  else if(d.vq){const m=D.menu.find(x=>x.id===vs.id);if(m){vs.qty=Math.max(1,Math.min(vs.qty+Number(d.vq),varMax(m)));renderVar();}}
+  else if(b.id==='vsadd'){const m=D.menu.find(x=>x.id===vs.id);if(m){pick[vs.id]=vs.vid;for(let i=0;i<vs.qty;i++)change(vs.id,1,vs.vid);}closeAll();}
   else if(d.pv){pick[d.pv]=d.v;paint();}
   else if(d.inc||d.dec)change(d.inc||d.dec,d.inc?1:-1,d.vv);
   else if(b.id==='cart'){lines();onType();open_('#ov1');}
@@ -247,6 +288,9 @@ $('#f').addEventListener('submit',e=>{
 $('#q').addEventListener('input',paint);
 paint();sync();setInterval(sync,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js?v=3.0.1').catch(()=>{});});}
 </script>
 </body>
 </html>
