@@ -1,10 +1,12 @@
-const CACHE_NAME = 'dpawiro-kasir-v3_0_8';
+const CACHE_NAME = 'dpawiro-kasir-v3_0_10';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app_update-v2_7_4-pdf-table.js?v=3.0.8',
   './bluetooth-printer-dpawiro.js?v=3.0.1',
+  './pesan.html',
   './manifest.json',
+  './manifest-pesan.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -46,7 +48,7 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() =>
         caches.match(event.request).then((hit) =>
-          hit || (event.request.mode === 'navigate' ? caches.match('./index.html') : undefined)
+          hit || (event.request.mode === 'navigate' ? caches.match(url.pathname.endsWith('pesan.html') ? './pesan.html' : './index.html') : undefined)
         )
       )
   );
